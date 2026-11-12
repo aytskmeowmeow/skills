@@ -26,8 +26,10 @@ tool=$(printf '%s' "$input" | jq -r '.tool_name // ""')
 [ "$tool" = "Skill" ] || exit 0
 
 skill=$(printf '%s' "$input" | jq -r '.tool_input.skill // ""')
+# プロジェクトが commit-workflow を別名でコピーして改修する場合(例: kn-commit-workflow)も
+# 同じゲートを通れるよう、末尾一致で判定する (2026-11-13)。
 case "$skill" in
-  commit-workflow|*:commit-workflow) ;;
+  commit-workflow|*:commit-workflow|*-commit-workflow) ;;
   *) exit 0 ;;
 esac
 
