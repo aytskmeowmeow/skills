@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""PreToolUse hook: ask for confirmation before changing AI config files.
+
+CLAUDE.md・skill・hook・agent などの AI 設定は、Claude 自身の判断で
+継続的に見直してよいことにしている。その代わり、変更の直前に必ず
+ユーザーの確認を挟む (git push と同じ扱い。deny ではなく ask)。
+
+対象 (Write / Edit / MultiEdit / NotebookEdit の書き込み先で判定):
+  - ファイル名が CLAUDE.md / CLAUDE.local.md
+  - パスに .claude/{skills,agents,commands,rules,hooks,output-styles}/ を含む
+  - ファイル名が settings.json / settings.local.json で、親が .claude
+  - skill のディレクトリ配下 (祖先ディレクトリのどこかに SKILL.md がある)
+  - ~/.claude/hooks/ に置かれた hook の実体 (シンボリックリンクの先も含む)
+  - この hook 自身
+
+Bash はコマンド文字列に対象の表記が現れたら ask する (読み取りも含めて一律)。
+書き込みかどうかをコマンド名で判定すると列挙漏れが出るため fail-closed にする。
+ただし `git commit` のメッセージ (`-m` / `--message`) は判定から外す。
+メッセージ内でコマンド置換を使っている場合 (クオートした heredoc を除く) は外さない。
+
+限界: Bash で skill 配下の SKILL.md 以外のファイル (references/*.md など) や
+hook の実体を、上記の表記を含まない形で書き換える場合は検知できない。
+ツール呼び出しの文字列しか見られない hook の限界で、サンドボックスの
+書き込み制限など別レイヤで担保する。
+"""
+import json
+import os
+import re
+import shlex
+import sys
+
+HOME = os.path.expanduser("~")
+CLAUDE_HOOKS_DIR = os.path.join(HOME, ".claude", "hooks")
+
+CONFIG_FILENAMES = {"CLAUDE.md", "CLAUDE.local.md"}
+CLAUDE_SUBDIRS = ("skills", "agents", "commands", "rules", "hooks", "output-styles")
+SETTINGS_FILENAMES = {"settings.json", "settings.local.json"}
+
+# Bash のコマンド文字列で探す表記
+BASH_MARKERS = (
+    "CLAUDE.md",
+    "CLAUDE.local.md",
+    "SKILL.md",
+    ".claude/settings",
+) + tuple(f".claude/{d}" for d in CLAUDE_SUBDIRS)
+
+REASON = (
+    "AI 設定 (CLAUDE.md / skill / hook / agent など) を変更しようとしています。"
+    "変更内容と理由が意図どおりか確かめてください。"
+)
+
+
+# `git commit -m "$(cat <<'EOF' ... EOF)"` 形式のメッセージ。
+# 区切り文字をクオートした heredoc は中身が展開されないので、何も実行されない
+QUOTED_HEREDOC_RE = re.compile(
+    r"^\$\(cat <<-?(['\"])(\w+)\1\n.*\n\2\n?\)$",
+    re.DOTALL,
+)
+
+
+def is_inert_message(value: str) -> bool:
+    """コミットメッセージの値が、中でコマンドを実行しない形か。"""
+    if QUOTED_HEREDOC_RE.match(value):
+        return True
+    return "$(" not in value and "`" not in value
+
+
+def strip_commit_message(command: str) -> str:
+    """`git commit` のメッセージ部分を判定から外す。
+
+    コミットメッセージに CLAUDE.md などの表記が入っただけで確認が出る誤検知を防ぐ。
+    メッセージ内でコマンド置換を使っている場合は外さない (すり抜けに使えるため)。
+    解析できない場合は元の文字列を返す (fail-closed)。
+    """
+    try:
+        tokens = shlex.split(command)
+    except ValueError:
+        return command
+    if not tokens or tokens[0] != "git" or "commit" not in tokens:
+        return command
+
+    kept = []
+    skip_next = False
+    for i, tok in enumerate(tokens):
+        if skip_next:
+            skip_next = False
+            continue
+        if tok in ("-m", "--message") and i + 1 < len(tokens):
+            if not is_inert_message(tokens[i + 1]):
+                return command
+            skip_next = True
+            continue
+        if tok.startswith("--message="):
+            if not is_inert_message(tok[len("--message="):]):
+                return command
+            continue
+        kept.append(tok)
+    return " ".join(kept)
+
+
+def normalize(path: str, cwd: str) -> str:
+    path = os.path.expanduser(path)
+    if not os.path.isabs(path):
+        path = os.path.join(cwd or "/", path)
+    return os.path.normpath(path)
+
+
+def hook_targets() -> set:
+    """~/.claude/hooks に置かれた hook の実体パス (シンボリックリンクは解決する)。"""
+    targets = {os.path.realpath(__file__)}
+    try:
+        for name in os.listdir(CLAUDE_HOOKS_DIR):
+            targets.add(os.path.realpath(os.path.join(CLAUDE_HOOKS_DIR, name)))
+    except OSError:
+        pass
+    return targets
+
+
+def inside_skill_dir(path: str) -> bool:
+    """祖先ディレクトリのどこかに SKILL.md があれば skill 配下とみなす。"""
+    d = os.path.dirname(path)
+    while d and d != os.path.dirname(d):
+        if d == HOME:
+            # ホーム直下より上は skill ディレクトリにならない前提で打ち切る
+            return os.path.isfile(os.path.join(d, "SKILL.md"))
+        if os.path.isfile(os.path.join(d, "SKILL.md")):
+            return True
+        d = os.path.dirname(d)
+    return False
+
+
+def is_protected(path: str) -> bool:
+    parts = path.split(os.sep)
+    name = parts[-1]
+
+    if name in CONFIG_FILENAMES:
+        return True
+    if name == "SKILL.md":
+        return True
+    for i, part in enumerate(parts[:-1]):
+        if part == ".claude" and i + 1 < len(parts) - 1 and parts[i + 1] in CLAUDE_SUBDIRS:
+            return True
+    if name in SETTINGS_FILENAMES and len(parts) >= 2 and parts[-2] == ".claude":
+        return True
+    if os.path.realpath(path) in hook_targets():
+        return True
+    if inside_skill_dir(path):
+        return True
+    return False
+
+
+def ask() -> int:
+    print(json.dumps({
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "ask",
+            "permissionDecisionReason": REASON,
+        }
+    }))
+    return 0
+
+
+def main() -> int:
+    try:
+        data = json.load(sys.stdin)
+    except (json.JSONDecodeError, ValueError):
+        return 0
+
+    tool = data.get("tool_name", "")
+    tool_input = data.get("tool_input", {}) or {}
+    cwd = data.get("cwd", "")
+
+    if tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
+        key = "notebook_path" if tool == "NotebookEdit" else "file_path"
+        target = tool_input.get(key, "")
+        if isinstance(target, str) and target and is_protected(normalize(target, cwd)):
+            return ask()
+        return 0
+
+    if tool == "Bash":
+        command = tool_input.get("command", "")
+        if isinstance(command, str) and command:
+            checked = strip_commit_message(command)
+            if any(m in checked for m in BASH_MARKERS):
+                return ask()
+        return 0
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
