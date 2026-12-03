@@ -13,8 +13,11 @@ CLAUDE.md・skill・hook・agent などの AI 設定は、Claude 自身の判断
   - ~/.claude/hooks/ に置かれた hook の実体 (シンボリックリンクの先も含む)
   - この hook 自身
 
-Bash はコマンド文字列に対象の表記が現れたら ask する (読み取りも含めて一律)。
+Bash はコマンド文字列に対象の表記が現れたら ask する。
 書き込みかどうかをコマンド名で判定すると列挙漏れが出るため fail-closed にする。
+ただし、書き込めないと確かめられる読み取り専用コマンド (cat / grep / find /
+読み取り系 git など) だけで構成されたコマンドは外す。改行・コマンド置換・
+サブシェル・/dev/null 以外へのリダイレクトを含む場合は外さない。
 ただし `git commit` のメッセージ (`-m` / `--message`) は判定から外す。
 メッセージ内でコマンド置換を使っている場合 (クオートした heredoc を除く) は外さない。
 
@@ -96,6 +99,84 @@ def strip_commit_message(command: str) -> str:
             continue
         kept.append(tok)
     return " ".join(kept)
+
+
+READ_ONLY_COMMANDS = {
+    "cat", "head", "tail", "grep", "find", "ls", "wc",
+    "diff", "stat", "du", "which", "echo", "pwd",
+}
+# find で書き込み・コマンド実行ができるアクション
+FIND_WRITE_ACTIONS = {
+    "-exec", "-execdir", "-ok", "-okdir", "-delete",
+    "-fprint", "-fprint0", "-fprintf", "-fls",
+}
+GIT_READ_SUBCOMMANDS = {
+    "status", "diff", "log", "show", "branch", "rev-parse", "ls-files",
+    "ls-tree", "blame", "grep", "cat-file", "describe", "shortlog",
+}
+# 読み取り系 git でもファイル書き込み・外部コマンド実行につながるオプション
+GIT_WRITE_OPTION_PREFIXES = ("--output", "--open-files-in-pager")
+GIT_WRITE_OPTIONS = {"-O"}
+SEPARATORS = {";", "&&", "||", "|", "&"}
+# 書き込みにならないリダイレクト。判定前に取り除く
+SAFE_REDIRECT_RE = re.compile(r"(?:\d?>>?\s*/dev/null|\d>&\d)(?=$|[\s;&|])")
+
+
+def is_read_only_segment(words: list) -> bool:
+    if not words:
+        return False
+    cmd = words[0]
+    if cmd in READ_ONLY_COMMANDS:
+        if cmd == "find":
+            return not any(w in FIND_WRITE_ACTIONS for w in words[1:])
+        return True
+    if cmd != "git":
+        return False
+    i = 1
+    while i < len(words) and words[i].startswith("-"):
+        if words[i] == "-C":
+            i += 2
+        elif words[i] in ("--no-pager", "-P"):
+            i += 1
+        else:
+            # -c (設定経由で任意コマンドを実行できる) などは読み取りとみなさない
+            return False
+    if i >= len(words) or words[i] not in GIT_READ_SUBCOMMANDS:
+        return False
+    for w in words[i + 1:]:
+        if w in GIT_WRITE_OPTIONS or w.startswith(GIT_WRITE_OPTION_PREFIXES):
+            return False
+    return True
+
+
+def is_read_only_command(command: str) -> bool:
+    """読み取り専用コマンドだけで構成されているか。
+
+    skill を読むだけで確認が出る誤検知を防ぐ。改行・コマンド置換・サブシェル・
+    /dev/null 以外へのリダイレクトがあれば False (fail-closed)。
+    """
+    if "\n" in command or "$(" in command or "`" in command:
+        return False
+    stripped = SAFE_REDIRECT_RE.sub(" ", command)
+    try:
+        lexer = shlex.shlex(stripped, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        tokens = list(lexer)
+    except ValueError:
+        return False
+
+    segment = []
+    for tok in tokens + [";"]:
+        if tok in SEPARATORS:
+            if not is_read_only_segment(segment):
+                return False
+            segment = []
+        elif tok and set(tok) <= set("();<>&|"):
+            # ( ) < > など、区切り以外の記号はリダイレクトやサブシェル
+            return False
+        else:
+            segment.append(tok)
+    return True
 
 
 def normalize(path: str, cwd: str) -> str:
@@ -180,6 +261,8 @@ def main() -> int:
     if tool == "Bash":
         command = tool_input.get("command", "")
         if isinstance(command, str) and command:
+            if is_read_only_command(command):
+                return 0
             checked = strip_commit_message(command)
             if any(m in checked for m in BASH_MARKERS):
                 return ask()
