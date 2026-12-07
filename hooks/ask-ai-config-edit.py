@@ -20,6 +20,10 @@ Bash はコマンド文字列に対象の表記が現れたら ask する。
 サブシェル・/dev/null 以外へのリダイレクトを含む場合は外さない。
 ただし `git commit` のメッセージ (`-m` / `--message`) は判定から外す。
 メッセージ内でコマンド置換を使っている場合 (クオートした heredoc を除く) は外さない。
+skill 配下に実在するスクリプトを単独で実行するだけのコマンド (`bash <script> args` /
+`<script> args`) も外す。狙いは「ユーザーの意図しない振る舞いの変化」を止めることで、
+スクリプトの中身は skill 配下へ書き込んだ時点で確認済みのため。引数に対象の表記がある、
+連結・リダイレクト・コマンド置換を含む、インタプリタにオプションを渡す場合は外さない。
 
 限界: Bash で skill 配下の SKILL.md 以外のファイル (references/*.md など) や
 hook の実体を、上記の表記を含まない形で書き換える場合は検知できない。
@@ -179,6 +183,41 @@ def is_read_only_command(command: str) -> bool:
     return True
 
 
+SCRIPT_INTERPRETERS = {"bash", "sh", "zsh", "python3", "python", "node"}
+
+
+def is_skill_script_run(command: str, cwd: str) -> bool:
+    """skill 配下に実在するスクリプトを単独で実行するだけのコマンドか。
+
+    スクリプトのパスに .claude/skills などが含まれるだけで確認が出る誤検知を防ぐ。
+    連結・リダイレクト・コマンド置換・インタプリタへのオプション・引数中の対象表記が
+    あれば False (fail-closed)。
+    """
+    if "\n" in command or "$(" in command or "`" in command:
+        return False
+    stripped = SAFE_REDIRECT_RE.sub(" ", command)
+    try:
+        lexer = shlex.shlex(stripped, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        words = list(lexer)
+    except ValueError:
+        return False
+    if not words or any(w and set(w) <= set("();<>&|") for w in words):
+        return False
+
+    if words[0] in SCRIPT_INTERPRETERS:
+        if len(words) < 2 or words[1].startswith("-"):
+            return False
+        script, args = words[1], words[2:]
+    else:
+        script, args = words[0], words[1:]
+
+    if any(m in a for a in args for m in BASH_MARKERS):
+        return False
+    path = os.path.realpath(normalize(script, cwd))
+    return os.path.isfile(path) and inside_skill_dir(path)
+
+
 def normalize(path: str, cwd: str) -> str:
     path = os.path.expanduser(path)
     if not os.path.isabs(path):
@@ -261,7 +300,7 @@ def main() -> int:
     if tool == "Bash":
         command = tool_input.get("command", "")
         if isinstance(command, str) and command:
-            if is_read_only_command(command):
+            if is_read_only_command(command) or is_skill_script_run(command, cwd):
                 return 0
             checked = strip_commit_message(command)
             if any(m in checked for m in BASH_MARKERS):
