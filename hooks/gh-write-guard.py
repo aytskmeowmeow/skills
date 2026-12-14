@@ -112,6 +112,8 @@ READONLY_ANY_SUB = {"search"}
 # 「判断の上で通している」ことを読み手に示すため。追加は user の判断を要する。
 ALLOWED_WRITES = {
     ("pr", "create"),
+    ("pr", "edit"),
+    ("pr", "comment"),
     ("issue", "create"),
 }
 
