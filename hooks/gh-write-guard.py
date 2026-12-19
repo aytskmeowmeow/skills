@@ -36,6 +36,16 @@ path は前方一致ではなく全体一致。{number} は数字だけの 1 セ
 宛先が変わり、コマンド文字列から宛先を確定できないため)。graphql も書けない。
 未知のフラグや --hostname が付いた gh api 呼び出しは、一致を判定しきれないため許可しない。
 
+── 読み取り専用の graphql query の許可 (2026-12-18) ─────────────────
+user の判断で、gh api graphql のうち読み取り専用と判定できる query だけを通す。
+条件 (全て満たすときだけ通す。それ以外は従来どおり deny):
+  - query フィールドがちょうど 1 つあり、その文書に mutation / subscription の語を含まない
+    (コメントや文字列の中の語も拾うため、誤検知は deny 側に倒れる)
+  - -f/-F/--field/--raw-field 以外にボディを作る手段 (--input) と -X/--method を使わない
+  - フィールド値が @ で始まらない (-F key=@file はファイル/stdin を読み、中身を判定できない)
+  - 解析表にない未知のフラグや、graphql 以外の位置引数が無い
+mutation を通す手段は今後も設けない。
+
 ── この方式の限界 ──────────────────────────────────────────────────
 判定できるのはコマンド文字列だけ。スクリプトの中で gh を呼ぶ場合や、
 GitHub API を curl/インタプリタから直接叩く場合は検知できない。
@@ -147,6 +157,14 @@ API_VALUE_FLAGS = {
     "--input", "-q", "--jq", "-t", "--template", "--cache", "-p", "--preview",
 }
 API_BOOL_FLAGS = {"--paginate", "--slurp", "-i", "--include", "--silent", "--verbose"}
+
+# gh api graphql の読み取り判定用。
+# フィールドを作るフラグ (値は key=value)。--input と -X/--method はここに含めない (deny)。
+GRAPHQL_FIELD_FLAGS = {"-f", "--raw-field", "-F", "--field"}
+# 書き込みに関与しない、値を取るフラグ。
+GRAPHQL_OTHER_VALUE_FLAGS = {"-H", "--header", "-q", "--jq", "-t", "--template", "--cache", "-p", "--preview"}
+# query 文書にこの語があれば書き込みの可能性ありとして deny する。
+GRAPHQL_WRITE_OPERATION_RE = re.compile(r"\b(mutation|subscription)\b")
 
 # (メソッド, エンドポイントの正規表現) のリスト
 ApiWrites = list[tuple[str, re.Pattern[str]]]
@@ -282,11 +300,7 @@ def check_api(args: list[str]) -> str:
     endpoint = words[1] if len(words) > 1 else ""
 
     if endpoint == "graphql":
-        return (
-            "gh api graphql は禁止されています。"
-            "graphql エンドポイントはメソッド指定が無くても POST であり、"
-            "mutation でコメント投稿・マージ・ラベル操作が実行できるためです。"
-        )
+        return check_graphql(args)
 
     for idx, a in enumerate(args):
         if a in API_WRITE_FLAGS or a.split("=", 1)[0] in API_WRITE_FLAGS:
@@ -299,6 +313,57 @@ def check_api(args: list[str]) -> str:
             if value.strip("\"'").upper() in API_WRITE_METHODS:
                 return f"gh api の書き込みメソッド ({value}) は禁止されています。"
 
+    return ""
+
+
+def check_graphql(args: list[str]) -> str:
+    """gh api graphql が読み取り専用の query かどうかを判定する。書き込みの可能性があれば理由を返す。
+
+    判定しきれない呼び出しは全て deny 側に倒す。
+    """
+    base = (
+        "gh api graphql は読み取り専用の query だけ許可されています。"
+        "graphql エンドポイントはメソッド指定が無くても POST であり、"
+        "mutation でコメント投稿・マージ・ラベル操作が実行できるためです。"
+    )
+    i = args.index("api") + 1 if "api" in args else len(args)
+    n = len(args)
+    query: str | None = None
+    seen_endpoint = False
+    while i < n:
+        a = args[i]
+        name, eq, inline = a.partition("=") if a.startswith("--") else (a, "", "")
+        if name in GRAPHQL_FIELD_FLAGS:
+            value = inline if eq else (args[i + 1] if i + 1 < n else None)
+            if value is None:
+                return base + f" ({name} に値がありません)"
+            key, has_eq, field_value = value.partition("=")
+            if not has_eq:
+                return base + f" (フィールド {value!r} を解析できません)"
+            if field_value.startswith("@"):
+                return base + " (@ で始まる値はファイル/stdin を読むため中身を判定できません)"
+            if key == "query":
+                if query is not None:
+                    return base + " (query フィールドが複数あります)"
+                query = field_value
+            i += 1 if eq else 2
+            continue
+        if name in GRAPHQL_OTHER_VALUE_FLAGS:
+            i += 1 if eq else 2
+            continue
+        if a in API_BOOL_FLAGS:
+            i += 1
+            continue
+        if a == "graphql" and not seen_endpoint:
+            seen_endpoint = True
+            i += 1
+            continue
+        return base + f" (判定できない引数 {a!r} があります)"
+
+    if query is None:
+        return base + " (query フィールドが見つかりません)"
+    if GRAPHQL_WRITE_OPERATION_RE.search(query):
+        return base + " (mutation / subscription を含みます)"
     return ""
 
 
