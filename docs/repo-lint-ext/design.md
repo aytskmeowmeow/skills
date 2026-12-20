@@ -14,12 +14,12 @@
 - **FR-1（スキル構造・README 記載チェック）**: リポジトリ直下の非隠しディレクトリから既知の補助ディレクトリ（`agents`・`archive`・`docs`・`hooks`・`scripts`）を除いた全ディレクトリをスキルディレクトリとみなし、以下を検証すること:
   - ディレクトリ名が kebab-case（`^[a-z0-9][a-z0-9-]*$`）であり、兄弟 `-workspace` ディレクトリ（`*-workspace`）でないこと
   - 直下に大文字固定の `SKILL.md` が存在すること（macOS の大文字小文字非区別ファイルシステムでも実エントリ名の一致を検証する）
-  - 直下に `references/` ディレクトリが存在し、配下に 1 つ以上のファイルがあること
+  - 直下に小文字固定の `references/` ディレクトリが存在し、配下に隠しファイル以外の通常ファイルが 1 つ以上あること
   - 直下に `*.skill` ファイルが存在する場合、そのファイル名が `<skill>.skill` と一致すること
   - `README.md` および `README.ja.md` のそれぞれに `` [`<skill>`](./<skill>/SKILL.md) `` の記載があること
 - **FR-2（Python フックの静的検証）**: `hooks/*.py`（`*.bak*` 除外）に対して、リポジトリをキャッシュファイルで汚さずに以下を実行すること:
   - `python3 -m py_compile`（`PYTHONPYCACHEPREFIX` に一時ディレクトリを指定して `__pycache__/` の生成をリポジトリ外へ隔離）
-  - `ruff check --no-cache`（リポジトリ内に `.ruff_cache/` を作らない）
+  - `ruff check --no-cache --isolated --select E4,E7,E9,F,W,SIM`（ユーザー環境のグローバル設定を遮断しローカル・CI で同一ルールを適用、リポジトリ内に `.ruff_cache/` を作らない）
 - **FR-3（既存 Python フックの `ruff` 準拠）**: `hooks/ask-ai-config-edit.py` の `SIM103` 指摘を修正し、`hooks/*.py` 全 4 件で `ruff check` 指摘 0 件にすること。
 - **FR-4（GitHub Actions ワークフロー検証）**: `.github/workflows/*.yml` および `*.yaml` に対して `actionlint` を実行すること。
 - **FR-5（CI ワークフローと規約ドキュメントの更新）**:
@@ -64,13 +64,13 @@ bash scripts/lint.sh [--heading-only | --skills-only | --shell-only | --python-o
   1. `<dir>` が `*-workspace` に一致しないこと
   2. `<dir>` が `^[a-z0-9][a-z0-9-]*$` に一致すること
   3. `<dir>` 直下に実エントリ名 `SKILL.md` の通常ファイルが存在すること
-  4. `<dir>/references/` がディレクトリとして存在し、配下に 1 つ以上の通常ファイルがあること
+  4. `<dir>` 直下に実エントリ名 `references` のディレクトリが存在し、配下に隠しファイル以外の通常ファイルが 1 つ以上あること
   5. `<dir>/*.skill` が存在する場合、すべて `<dir>.skill` と一致すること
   6. `README.md` と `README.ja.md` のそれぞれに固定文字列 `` [`<dir>`](./<dir>/SKILL.md) `` が含まれること
 
 ### 3. `.github/workflows/lint.yml`
 
-- `ubuntu-latest` 上で `ruff`（`pipx` または `python3 -m pip`）と `actionlint`（`go install` または公式リリース）をインストールし、`PATH` を通したうえで `bash scripts/lint.sh` を実行する。
+- `ubuntu-latest` 上でバージョン固定した `ruff`（`pipx install ruff==0.17.8`）と `actionlint`（`v1.7.12` 公式バイナリ）を `$HOME/.local/bin` へ導入し、`$GITHUB_PATH` を通したうえで `bash scripts/lint.sh` を実行する。
 
 ## 決定事項
 

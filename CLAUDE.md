@@ -77,4 +77,4 @@
 - 配布用バイナリ（`.skill` ファイル）の名前はスキルディレクトリ名と一致させる（例: `neverthrow-setup/neverthrow-setup.skill`）。
 - 新しいスキルを追加したら [README.md](./README.md) と [README.ja.md](./README.ja.md) の "Available Skills" 表に 1 行追記する。
 - スキル entry point のファイル名は `SKILL.md`（大文字固定）。ルール本体は `references/` 配下に置く。
-- スキル・`agents/`・`hooks/`・`scripts/` を変更したら、`bash scripts/lint.sh` で見出し ID の参照切れが無いこと、および対象シェルスクリプトの `bash -n` と `shellcheck` が通ることを確認する。
+- スキル・`agents/`・`hooks/`・`scripts/`・`.github/workflows/` を変更したら、`bash scripts/lint.sh` で見出し ID の参照整合・スキル構造と README 記載・シェル/Python フック・CI ワークフローの静的検証がすべて通ることを確認する。
