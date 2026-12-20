@@ -9,7 +9,7 @@ tools: Read, Grep, Glob, Bash, Skill
 
 ## 最初に読むもの
 
-1. task-docs スキルの `references/rules.md`(Skill ツールまたは `.claude/skills/task-docs/references/rules.md` / `~/.claude/skills/task-docs/references/rules.md`)。特に [docs-roles]・[docs-secrets]・[docs-ac]・[docs-impl-review-points]
+1. task-docs スキルの `references/rules.md`(Skill ツールまたは `.claude/skills/task-docs/references/rules.md` / `.agents/skills/task-docs/references/rules.md` / `~/.claude/skills/task-docs/references/rules.md` / `~/skills/task-docs/references/rules.md`)。特に [docs-roles]・[docs-secrets]・[docs-ac]・[docs-impl-review-points]
 2. 委譲プロンプトで渡された design.md と、レビュー対象(acceptance.md / impl.md)
 3. プロジェクトが ADR 運用(`docs/adr/active/README.md`)を採用している場合: 有効な ADR の索引と、design.md の前提が参照する ADR
 

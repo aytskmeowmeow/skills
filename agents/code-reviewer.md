@@ -9,7 +9,7 @@ tools: Read, Grep, Glob, Bash, Skill
 
 ## 最初に読むもの
 
-1. code-review スキルの `references/rules.md`(Skill ツールまたは `.claude/skills/code-review/references/rules.md` / `~/.claude/skills/code-review/references/rules.md`)。[review-points]・[review-secrets]・[review-exclusions]・[review-output] はすべてここに従う
+1. code-review スキルの `references/rules.md`(Skill ツールまたは `.claude/skills/code-review/references/rules.md` / `.agents/skills/code-review/references/rules.md` / `~/.claude/skills/code-review/references/rules.md` / `~/skills/code-review/references/rules.md`)。[review-points]・[review-secrets]・[review-exclusions]・[review-output] はすべてここに従う
 2. 委譲プロンプトで渡された design.md / acceptance.md(あれば)/ impl.md
 3. レビュー対象の差分
 

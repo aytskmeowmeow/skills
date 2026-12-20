@@ -40,7 +40,7 @@
 
 | 判断の重さ | ルート |
 |---|---|
-| 軽い(選択肢が 2〜4 個、トレードオフが 1 行で書ける) | AskUserQuestion。1 往復で閉じなければ design.md ルートに切り替える |
+| 軽い(選択肢が 2〜4 個、トレードオフが 1 行で書ける) | AskUserQuestion(Antigravity では `ask_question`)。1 往復で閉じなければ design.md ルートに切り替える |
 | 重い(論点が複数 / 後から根拠を追いたい / 後続のタスクに影響する) | design.md の未決事項に「疑問 / 選択肢 / トレードオフ / 推奨」を書き、チャットでは「design.md の <節> に判断を書いてください」と伝えて止まる |
 
 **どちらのルートでも、ユーザーの決定を design.md の決定事項に転記してから作業を再開する**(手順は task-docs)。ユーザーがチャットで答えた場合も同じ。口頭の合意のまま進めない。
@@ -55,7 +55,7 @@
 
 ## 見出しの ID と参照 [dev-heading-ids]
 
-ワークフロー系スキル(dev-workflow・task-docs・code-review・commit-workflow)と、それを参照するエージェント定義・hook・スクリプト・CLAUDE.md・`docs/` の恒久的な文書に当てはまる。目的は、見出しの文言を変えても参照が切れないようにすること。
+ワークフロー系スキル(dev-workflow・task-docs・code-review・commit-workflow)と、それを参照するエージェント定義・hook・スクリプト・CLAUDE.md / AGENTS.md / GEMINI.md・`docs/` の恒久的な文書に当てはまる。目的は、見出しの文言を変えても参照が切れないようにすること。
 
 - **ID の形:** `[<スキル>-<名前>]`。`<スキル>` は `dev`(dev-workflow)・`docs`(task-docs)・`review`(code-review)・`commit`(commit-workflow)。`<名前>` は英小文字・数字・ハイフン。`acceptance` という語は入れない(acceptance ガード hook が、その語を含む Bash のコマンドを止めるので、ID を `git grep` で探せなくなる。`ac` と略す)
 - **付ける見出し:** ファイルをまたいで参照される見出し。小見出しも含む。行末に置く(例: `## 6. レビュー [dev-step-review]`)。リポジトリの中で一意にする
@@ -66,8 +66,8 @@
   - 全ファイルに共通の見出しを一般的に指す言及(「playbook の『読むファイル』」など)と、パスで示したファイルの中身を紹介する見出しの名前の列挙
   - スキル名だけの参照(「task-docs に従う」など)
 - **見出しを変えるとき:** 文言は変えてよい。ID は変えない。見出しを消す・ID を変えるときは、その ID を `git grep` で探して参照を直す
-- **確かめ方:** `<範囲>` は導入プロジェクトでは `.claude CLAUDE.md docs ':!docs/issues'` にタスクの文書(`docs/` の直下で `design.md` を持つディレクトリ)の除外を足したもの。タスクの文書は経緯として古い書き方を引用するので、終わったタスクも進行中のタスクも除く
-  - 定義の一意と参照先の実在(ファイルの地図の表の ID を含む): hook(`heading-id-check.sh`)を導入しているリポジトリでは、Claude が範囲のファイルを編集した直後と `git commit` の前に自動で調べる。壊れていれば、編集の後は知らせ、コミットは止める。手動では `bash <hook のパス>/heading-id-check.sh --check` で確かめる
+- **確かめ方:** `<範囲>` は導入プロジェクトでは `.claude .agents CLAUDE.md AGENTS.md GEMINI.md docs ':!docs/issues'` にタスクの文書(`docs/` の直下で `design.md` を持つディレクトリ)の除外を足したもの。タスクの文書は経緯として古い書き方を引用するので、終わったタスクも進行中のタスクも除く
+  - 定義の一意と参照先の実在(ファイルの地図の表の ID を含む): hook(`heading-id-check.sh`)を導入しているリポジトリでは、エージェントが範囲のファイルを編集した直後と `git commit` の前に自動で調べる。壊れていれば、編集の後は知らせ、コミットは止める。手動では `bash <hook のパス>/heading-id-check.sh --check` で確かめる
   - `git commit` は単独で実行する(前に他のコマンドをつなぐか、`git commit` を 2 つ並べると hook が止める。hook はコマンドの前に 1 回だけ動くので、前のコマンドの後の内容を調べられない)。メッセージは commit-workflow に従い一時ファイル + `git commit -F` で渡す
   - 置き換え漏れ: `git grep -n -E "(dev-workflow|task-docs|code-review|commit-workflow|rules\.md|SKILL\.md|steps/|routes/)[^。]*の「" -- <範囲>` のヒットが、ファイルの地図とスキル名だけの参照を除いて無いこと
   - hook と grep で拾えないもの: 「」の無い参照(段階の番号・見出しの名前をそのまま書いたもの)は、変更した行を目で確かめる

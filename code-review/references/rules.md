@@ -63,7 +63,7 @@
 
 コーディング規約スキル(ts-type-safety / neverthrow-coding-rules / function-signature-typing など、差分の言語・領域に当たるもの)のうち、lint で検出されないルールへの違反。
 
-- 該当するスキルの規約を、Skill ツールで読み込んでから差分を見る(規約スキルは `.claude/skills/` または `~/.claude/skills/` にある)。SKILL.md がルール本体として `references/rules.md` を案内していたら、それも Read で絶対パスを指定して読む
+- 該当するスキルの規約を、Skill ツール（Antigravity では `read_file` で対象スキルの `SKILL.md`）で読み込んでから差分を見る(規約スキルは `.claude/skills/` / `.agents/skills/` / `~/.claude/skills/` / `~/skills/` にある)。SKILL.md がルール本体として `references/rules.md` を案内していたら、それも Read / `read_file` で絶対パスを指定して読む
 - プロジェクトの lint 設定(例: `eslint.config.*`, `.eslintrc.*`, `biome.json`, `ruff.toml` 等)で検出されるルールを確かめ、それは除く
 - 指摘には違反したスキル名とルールを書く
 - lint で検出されるものは「指摘しないもの」に当たる。lint 化できそうなルールに気づいたら、指摘とは別に、出力形式の「lint 化の候補」に挙げる

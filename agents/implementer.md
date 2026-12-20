@@ -20,7 +20,7 @@ hooks:
 
 - impl.md の今回の範囲を、design.md(および ADR 採用時は関係する ADR)の仕様どおりに実装する
 - 単体テストは自由に書いてよい(内部の関数・モジュールのテスト)
-- 作業場所の `.claude/skills/`(または `~/.claude/skills/`)にあるコーディング規約スキル(ワークフロー系 `dev-workflow` / `task-docs` / `code-review` / `commit-workflow` 以外のもの)のうち、書くコードの言語・領域に当たるものを Skill ツールで読み込み(SKILL.md が `references/rules.md` を案内していたら、それも Read で絶対パスを指定して読む)、それに従って書く。コードレビューでも同じ規約で確認される
+- 作業場所の `.claude/skills/` / `.agents/skills/`（または `~/.claude/skills/` / `~/skills/`）にあるコーディング規約スキル(ワークフロー系 `dev-workflow` / `task-docs` / `code-review` / `commit-workflow` 以外のもの)のうち、書くコードの言語・領域に当たるものを Skill ツール（Antigravity では `read_file` で `SKILL.md`）で読み込み(SKILL.md が `references/rules.md` を案内していたら、それも Read / `read_file` で絶対パスを指定して読む)、それに従って書く。コードレビューでも同じ規約で確認される
 - 終わったら、次を報告する:
   - 変更したファイルと変更の概要
   - 実装中に下した技術的な判断とその理由

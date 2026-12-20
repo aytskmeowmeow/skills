@@ -16,9 +16,12 @@
    - 次のどれかに触れる変更が 1 つでもあれば、collect は何も取り込まない: 受け入れ要件のパス、どの階層の `.claude/`・`CLAUDE.md`・`CLAUDE.local.md`、ルートの `.mcp.json`、`docs/` の下の design.md・acceptance.md・impl.md、`docs/adr/` の下(ADR)、シンボリックリンク。拒まれたら、prepare せずに `run --continue` で implementer にその変更を戻させてから collect し直す
 5. PR がマージされたら `sandbox.sh rm <タスク>`。VM が壊れたら `sandbox.sh recreate <タスク>`(VM だけを作り直す。VM の中の会話は消えるので、次の run は `--continue` を付けずに引き継ぐ)
 
-### Agent ツールでの起動(VM 未導入の環境)
+### サブエージェントツールでの起動(VM 未導入の環境)
 
-Docker Sandboxes を使わない環境では、Agent ツールで `implementer` サブエージェントを起動する。その場合、`implementer.md` の frontmatter に登録した `acceptance-guard.sh` hook が受け入れ要件へのアクセスを止める安全網となる。
+Docker Sandboxes を使わない環境では、サブエージェントとして `implementer` を起動する:
+
+- **Claude Code**: Agent ツールで `implementer` サブエージェントを起動する。`implementer.md` の frontmatter に登録した `acceptance-guard.sh` hook が受け入れ要件へのアクセスを止める安全網となる。
+- **Antigravity**: `.agents/agents/implementer.md`（または `define_subagent` + `invoke_subagent`）で `implementer` を起動する。Antigravity ではサブエージェント個別の frontmatter hook は無いため、より強い隔離が必要な場合は VM (`sandbox.sh`) を使うか、委譲プロンプトで受け入れ要件非閲覧を明示する。
 
 ### 委譲プロンプトに含めるもの
 
@@ -29,7 +32,7 @@ Docker Sandboxes を使わない環境では、Agent ツールで `implementer` 
 
 実装エージェントの振る舞いはエージェント定義に書いてある(単体テストは自由に書く / impl.md は書かない / git に書き込まない / 疑問は仕様の言葉で返す)。
 
-**1 タスク(1 issue)の中では同じ implementer の会話を使い続ける**(VM なら `run` に `--continue` を付けて続きを渡す。Agent ツールなら同じサブエージェントへメッセージを送る)。コンテキストが膨らんだら、成果と未完了を報告させ、新しい会話で引き継ぐ。
+**1 タスク(1 issue)の中では同じ implementer の会話を使い続ける**(VM なら `run` に `--continue` を付けて続きを渡す。サブエージェントなら同じサブエージェントへメッセージを送る — Claude Code は Agent ツール、Antigravity は `send_message`)。コンテキストが膨らんだら、成果と未完了を報告させ、新しい会話で引き継ぐ。
 
 実装エージェントの報告を受けたら、VM の場合は collect してから、メインが impl.md の実装状況を更新する。
 
