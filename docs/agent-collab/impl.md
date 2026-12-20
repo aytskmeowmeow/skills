@@ -37,7 +37,7 @@
    - `agy -p` は標準入力を無視する仕様のため、`claude` / `agy` いずれもファイルまたは標準入力から読み取った文字列を `-p "$prompt"` として引数渡しに統一する。
    - `--prompt-file` の読み込みは `--cwd` 切り替え前（呼び出し元のカレントディレクトリ基準）で行う。
    - `--hide-acceptance` 指定時はプロンプト先頭に受け入れ要件非閲覧の厳守ブロックを連結する。先頭が `-` で始まるプロンプトはオプション誤認を避けるため先頭に半角スペースを 1 文字補う。
-   - オプション配列では `--disallowedTools "Edit,Write,MultiEdit,NotebookEdit"` 等を `-p "$prompt"` より前に配置し、可変長引数パーサーがプロンプトを誤消費しないようにする（`design.md` のマッピング表と一致）。
+   - オプション配列では `--disallowedTools "Edit,Write,NotebookEdit"` 等を `-p "$prompt"` より前に配置し、可変長引数パーサーがプロンプトを誤消費しないようにする（`design.md` のマッピング表と一致）。
 3. **子プロセス環境変数のクリーンアップ**:
    - 子プロセス実行時は `AGENT_COLLAB_DEPTH=$((current_depth + 1))` と `AGENT_COLLAB_ORIGIN="$host"`（判別不能かつ `--peer` 明示時は `unknown`）を設定する。
    - 親ホスト由来の環境変数によるネスト誤判別（`--max-depth` を 2 以上に緩和した場合を含む）や `--cwd` 指定時の別リポジトリ干渉を防ぐため、`claude` / `agy` いずれの呼び出し時も `AGENT_COLLAB_HOST`・`CLAUDECODE`・`CLAUDE_CODE_ENTRYPOINT`・`CLAUDE_PROJECT_DIR`・`ANTIGRAVITY_AGENT`・`ANTIGRAVITY_CLI`・`ANTIGRAVITY_CONVERSATION_ID`・`AGY_SESSION_ID`・`GEMINI_CLI` をすべて unset して起動する。

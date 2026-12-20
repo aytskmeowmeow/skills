@@ -281,7 +281,7 @@ cmd=("$peer")
 if [ "$peer" = "claude" ]; then
   case "$mode" in
     readonly)
-      cmd+=(--permission-mode plan --disallowedTools Edit,Write,MultiEdit,NotebookEdit)
+      cmd+=(--permission-mode plan --disallowedTools "Edit,Write,NotebookEdit")
       ;;
     edit)
       cmd+=(--permission-mode acceptEdits)
@@ -420,7 +420,7 @@ run_peer() {
 
 if [ -n "$cwd" ]; then
   (
-    CDPATH= cd -- "$cwd"
+    CDPATH='' cd -- "$cwd"
     run_peer
   )
 else

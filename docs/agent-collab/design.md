@@ -99,7 +99,7 @@ bash <skill-dir>/scripts/peer.sh [options] [--prompt-file <path> | --prompt <tex
 
 | `--mode` | `claude` CLI へのマッピング | `agy` CLI へのマッピング |
 |---|---|---|
-| `readonly`（既定） | `claude --permission-mode plan --disallowedTools Edit,Write,MultiEdit,NotebookEdit -p <prompt>` | `agy --mode plan --sandbox -p <prompt>` |
+| `readonly`（既定） | `claude --permission-mode plan --disallowedTools Edit,Write,NotebookEdit -p <prompt>` | `agy --mode plan --sandbox -p <prompt>` |
 | `edit` | `claude --permission-mode acceptEdits -p <prompt>` | `agy --mode accept-edits --sandbox -p <prompt>` |
 | `yolo` | `claude --dangerously-skip-permissions -p <prompt>` | `agy --dangerously-skip-permissions -p <prompt>` |
 

@@ -50,7 +50,7 @@ bash <agent-collab のディレクトリ>/scripts/peer.sh [options] --prompt-fil
 
 | モード | `claude` CLI マッピング | `agy` CLI マッピング | 使う場面 |
 |---|---|---|---|
-| `readonly`（既定） | `claude --permission-mode plan --disallowedTools Edit,Write,MultiEdit,NotebookEdit -p <prompt>` | `agy --mode plan --sandbox -p <prompt>` | 設計相談・セカンドオピニオン・ドキュメントレビュー・コードレビュー・調査 |
+| `readonly`（既定） | `claude --permission-mode plan --disallowedTools Edit,Write,NotebookEdit -p <prompt>` | `agy --mode plan --sandbox -p <prompt>` | 設計相談・セカンドオピニオン・ドキュメントレビュー・コードレビュー・調査 |
 | `edit` | `claude --permission-mode acceptEdits -p <prompt>` | `agy --mode accept-edits --sandbox -p <prompt>` | 実装・バグ修正・リファクタリング・テスト作成の委譲 |
 | `yolo` | `claude --dangerously-skip-permissions -p <prompt>` | `agy --dangerously-skip-permissions -p <prompt>` | Docker Sandboxes VM 等の使い捨て隔離環境で完全自動実行するときのみ |
 
