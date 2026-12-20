@@ -281,9 +281,7 @@ def is_protected(path: str) -> bool:
         return True
     if real.startswith(os.path.realpath(GEMINI_CONFIG_DIR) + os.sep):
         return True
-    if inside_skill_dir(path):
-        return True
-    return False
+    return inside_skill_dir(path)
 
 
 def ask(is_antigravity: bool = False) -> int:
