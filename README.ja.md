@@ -1,35 +1,43 @@
 # Skills
 
-開発向け Claude Code スキル集です。
+開発向け Claude Code スキルおよびワークフロー用コンポーネント集です。
 
 > English version: [README.md](./README.md)
 
-このうち `subagent-orchestration` / `design-impl-docs` / `implement-review-loop` / `code-review-agent` の 4 スキルは互いに参照し合い、1 つの開発ワークフローとして機能します。関係と典型的なセッションの流れは [USAGE.ja.md](./USAGE.ja.md) を参照してください。
+このうち `dev-workflow` / `task-docs` / `code-review` / `commit-workflow` の 4 スキルは、サブエージェント定義（`agents/`）・hooks（`hooks/`）・サンドボックス実行スクリプト（`scripts/`）と連携し、1 つの開発ワークフローとして機能します。全体像・ルートの使い分け・導入手順は [USAGE.ja.md](./USAGE.ja.md) を参照してください。
 
 ## スキル一覧
 
 | スキル | 説明 |
 |--------|------|
+| [`dev-workflow`](./dev-workflow/SKILL.md) | ルーター + playbook 分割型の開発フロー規約 — 原則メインが直接作業し、コンテキスト隔離が必要な 3 作業（実装・ドキュメントレビュー・コードレビュー）のみ委譲する。4 ルート（通常 / 軽量 / 運用 / 運用小修正）、受け入れ要件の隔離、バグ修正の再現、任意の ADR 運用に対応 |
+| [`task-docs`](./task-docs/SKILL.md) | `design.md`（仕様・決定）・`acceptance.md`（受け入れ要件、実装者には非公開）・`impl.md`（方針・現在地・レビュー記録）の 3 文書規約。秘匿値の記載禁止、ドキュメントレビューの契機、任意の ADR（`docs/adr/`）運用を定める |
+| [`code-review`](./code-review/SKILL.md) | 単一レビュアー向けの 6 観点チェックリスト — (1) 外部仕様遵守 / (2) impl.md との整合 / (3) バグ・エッジケース / (4) デグレ影響 / (5) 保守性・可読性・秘匿値露出 / (6) lint 未検出のコーディング規約 |
+| [`commit-workflow`](./commit-workflow/SKILL.md) | Git コミット作成のワークフローを強制する — 意味単位での分割、一時ファイル（`git commit -F`）を使った「英語サマリ → 空行 → 日本語詳細」形式、フッターおよびコミットタイミングの規約 |
 | [`ts-type-safety`](./ts-type-safety/SKILL.md) | TypeScript のコーディング規約を強制する — `as` キャスト・`any`・`@ts-ignore` を禁止し、安全な代替手段を提供する |
 | [`function-signature-typing`](./function-signature-typing/SKILL.md) | 静的型付け言語のコーディング規約を強制する — 関数シグネチャ（引数・戻り値）の型アノテーション明示を必須化し、設計意図を契約として表現する |
 | [`neverthrow-setup`](./neverthrow-setup/SKILL.md) | TypeScript プロジェクトへの `neverthrow` 導入を一括サポート: パッケージインストール・`AppError` 判別共用体・`AppResult` 型エイリアス・`fromXxx` ヘルパー・ESLint 設定 |
 | [`neverthrow-coding-rules`](./neverthrow-coding-rules/SKILL.md) | `neverthrow` のコーディング規約を強制する — 生の `throw`・ロジックエラーへの `try/catch`・アンラップされた `Result` 値を禁止する |
-| [`commit-workflow`](./commit-workflow/SKILL.md) | Git コミット作成のワークフローを強制する — 変更を意味単位（ビジネスロジック / ユーティリティ / UI / テスト 等）で分割し、コミットメッセージを「英語サマリ → 空行 → 日本語詳細」の形式で書く |
-| [`design-impl-docs`](./design-impl-docs/SKILL.md) | design.md（仕様・要件、ユーザーと Claude が編集）と impl.md（実装詳細、Claude のみ編集）の 2 ドキュメントで開発コンテキストを管理する — セッション再開とサブエージェントへのコンテキスト共有を容易にする |
-| [`subagent-orchestration`](./subagent-orchestration/SKILL.md) | メインエージェントをオーケストレーターにする — 調査・実装・ドキュメント・レビューを専門サブエージェントに委譲し、仕様・要件の疑問はユーザーへエスカレーションして決定を design.md に記録する |
-| [`implement-review-loop`](./implement-review-loop/SKILL.md) | 実装フェーズを「実装 → レビュー → 指摘分類 → 記録 → 対応」の反復ループとして回す — 仕様・設計に関わる指摘は design.md 経由でユーザーへエスカレーション、それ以外は impl.md の「レビュー指摘と対応」に記録し、レビュー指摘 0 件かつユーザーが動作確認できる状態になるまで止めない |
-| [`code-review-agent`](./code-review-agent/SKILL.md) | コードレビューを「5 レンズ並列 → Haiku confidence scoring → 閾値フィルタ → 分類ヒント付き指摘の返却」の構造で実行する — 5 レンズは (1) 外部仕様遵守 / (2) 内部整合性 / (3) バグ・エッジケース / (4) デグレ影響 / (5) 保守性・可読性。implement-review-loop の step 3 レビューで使う |
-| [`ai-friendly-lint-rules`](./ai-friendly-lint-rules/SKILL.md) | カスタム lint ルール（ESLint / oxlint / Biome / Ruff / Clippy 等、ツール非依存）を AI 向けに設計する規約 — エラーメッセージの 4 要素（何が / なぜ / どう直すか / 参考規約名）、例外パスの 3 段階（絶対禁止 / 条件付き許容 / 明示的な逸脱）、分類 A〜E に基づく「lint 化 vs skill に残す」判断、autofix の付け方を統一する |
+| [`ai-friendly-lint-rules`](./ai-friendly-lint-rules/SKILL.md) | カスタム lint ルール（ESLint / oxlint / Biome / Ruff / Clippy 等、ツール非依存）を AI 向けに設計する規約 — エラーメッセージの 4 要素、例外パスの 3 段階、分類 A〜E に基づく「lint 化 vs skill に残す」判断、autofix の付け方を統一する |
+
+> 旧ワークフロー系スキル（`subagent-orchestration` / `design-impl-docs` / `implement-review-loop` / `code-review-agent`）は [`archive/`](./archive/) に移動しました。
+
+## 補助コンポーネント
+
+| ディレクトリ | 内容 | プロジェクト側の配置先 |
+|---|---|---|
+| [`agents/`](./agents/) | サブエージェント定義 3 種（`implementer.md`, `doc-reviewer.md`, `code-reviewer.md`） | `.claude/agents/` |
+| [`hooks/`](./hooks/) | ワークフロー・安全網用 hook（`acceptance-guard.sh`, `heading-id-check.sh`, `commit-workflow-*.sh`, `secret-file-guard.sh`, `gh-write-guard.py`, `ask-git-push.py`, `block-force-push.py` 等） | `.claude/hooks/`（またはグローバル `~/.claude/hooks/`） |
+| [`scripts/`](./scripts/) | `implementer` を Docker Sandboxes の VM で隔離実行するスクリプト（`sandbox.sh`, `sandbox-skills.txt`） | `.claude/scripts/` |
 
 ## スキルディレクトリの構成
 
-各スキルディレクトリには、そのスキルに関連するファイルをすべてまとめます。中身はスキルの性質によって異なります。
+各スキルディレクトリには、そのスキルに関連するファイルをすべてまとめます。どのスキルも `SKILL.md` を薄い entry point（または軽量なルーター）に保ち、ルール本体は `references/` 配下に分離します。
 
-どのスキルも `SKILL.md` は薄い entry point（20〜35 行）に保ち、ルール本体は `references/rules.md` に分離します。トリガー判定時には `SKILL.md` だけが読み込まれ、本体は invoke 後に必要に応じてロードされます。
+- **単一本体型（既定）:** `SKILL.md` + `references/rules.md`
+- **ルーター / playbook 分割型（例: `dev-workflow`）:** `SKILL.md`（ルーター + ルート判断基準）+ `references/common.md` + `references/routes/` + `references/steps/`。現在のルートに必要な手順だけを読むことでコンテキスト消費を抑えます。
 
 ### タイプ 1 — ルールのみ
-
-コーディング規約をプロンプトで定義するだけのスキル。自動実行による副作用がないため、動作確認用の workspace は不要です。
 
 ```
 ts-type-safety/
@@ -39,8 +47,6 @@ ts-type-safety/
 ```
 
 ### タイプ 2 — セットアップ系
-
-パッケージインストールやファイル生成など、副作用が明確なスキル。セットアップを実行するだけで結果を確認できるため、workspace は不要です。配布用バイナリと eval 設定を含みます。
 
 ```
 neverthrow-setup/
@@ -53,8 +59,6 @@ neverthrow-setup/
 ```
 
 ### タイプ 3 — モデルの挙動変化を証明するコーディングルール系
-
-モデルのコード生成スタイルを変えるスキル。スキルが実際にモデルの挙動を変えることを示す before/after の証拠として、`workspace/` に eval のイテレーション結果を記録します。
 
 ```
 neverthrow-coding-rules/
@@ -71,11 +75,7 @@ neverthrow-coding-rules/
     └── iteration-3/
 ```
 
-カスタムな採点スクリプト（`git log` の出力や、デフォルトの eval runner では拾えない副作用を検証するためのスクリプトなど）が必要な場合は、`workspace/grade.py` として配置します。`<スキル名>-workspace/` のような兄弟ディレクトリをリポジトリ直下に作ってはいけません。eval 関連の成果物は必ずそのスキルディレクトリ配下の `workspace/` に置きます。
-
-## スキルをプロジェクトにコピーする方法
-
-スキルは `<プロジェクトルート>/.claude/skills/<スキル名>/SKILL.md` に配置します。必要なスキルをプロジェクトの `.claude/skills/` ディレクトリにコピーしてください。
+## プロジェクトへのコピー方法
 
 ### 1. このリポジトリをクローンする
 
@@ -83,26 +83,31 @@ neverthrow-coding-rules/
 git clone git@github.com:ayatsuki-meowmeow/skills.git ~/skills
 ```
 
-### 2. スキルを1つコピーする
+### 2. スキルを 1 つコピーする
 
 ```bash
 # プロジェクトルートで実行
 mkdir -p .claude/skills
-cp -r ~/skills/<スキル名> .claude/skills/
-```
-
-例 — `ts-type-safety` をコピーする場合:
-
-```bash
-mkdir -p .claude/skills
 cp -r ~/skills/ts-type-safety .claude/skills/
 ```
 
-### すべてのスキルをコピーする
+### 3. 開発ワークフロー一式を導入する
 
 ```bash
-mkdir -p .claude/skills
-cp -r ~/skills/*/ .claude/skills/
+# プロジェクトルートで実行
+mkdir -p .claude/skills .claude/agents .claude/hooks .claude/scripts
+
+# ワークフロー系スキル 4 種
+cp -r ~/skills/dev-workflow ~/skills/task-docs ~/skills/code-review ~/skills/commit-workflow .claude/skills/
+
+# サブエージェント定義
+cp ~/skills/agents/*.md .claude/agents/
+
+# プロジェクト用 hooks
+cp ~/skills/hooks/acceptance-guard.sh ~/skills/hooks/heading-id-check.sh .claude/hooks/
+
+# 任意: Docker Sandboxes で implementer を VM 隔離実行する場合
+cp ~/skills/scripts/sandbox.sh ~/skills/scripts/sandbox-skills.txt .claude/scripts/
 ```
 
-コピー後は追加設定不要で、Claude Code がスキルを自動的に認識します。
+`.claude/settings.json` や `CLAUDE.md` の設定例は [USAGE.ja.md](./USAGE.ja.md) を参照してください。

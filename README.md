@@ -1,35 +1,43 @@
 # Skills
 
-A collection of Claude Code skills for development.
+A collection of Claude Code skills and workflow components for development.
 
 > Japanese version: [README.ja.md](./README.ja.md)
 
-Four of these skills — `subagent-orchestration`, `design-impl-docs`, `implement-review-loop`, `code-review-agent` — interlock into a single development workflow. See [USAGE.md](./USAGE.md) for how they compose and a typical session flow.
+Four of these skills — `dev-workflow`, `task-docs`, `code-review`, `commit-workflow` — interlock with agent definitions (`agents/`), hooks (`hooks/`), and sandbox scripts (`scripts/`) to form a single development workflow. See [USAGE.md](./USAGE.md) for the architecture, routes, and setup guide.
 
 ## Available Skills
 
 | Skill | Description |
 |-------|-------------|
+| [`dev-workflow`](./dev-workflow/SKILL.md) | Router & playbook-based development workflow — main agent works directly by default and delegates only context-isolated tasks (`implementer`, `doc-reviewer`, `code-reviewer`). Supports 4 routes (normal / light / ops / ops-small), acceptance-test-first isolation, bug-fix reproduction, and optional ADR management |
+| [`task-docs`](./task-docs/SKILL.md) | Manages task context across `design.md` (specs/decisions), `acceptance.md` (acceptance criteria, hidden from implementer), and `impl.md` (plan/status/review log), plus secret-value hygiene and optional ADR (`docs/adr/`) conventions |
+| [`code-review`](./code-review/SKILL.md) | Single-reviewer 6-point checklist for working diffs — (1) external spec adherence, (2) impl.md consistency, (3) bugs & edge cases, (4) regression impact, (5) maintainability / secret exposure, (6) coding conventions not caught by lint |
+| [`commit-workflow`](./commit-workflow/SKILL.md) | Enforces a git commit workflow — splits changes by semantic unit, writes messages via a temp file (`git commit -F`) in English summary + blank line + Japanese detail format, and defines footer & commit-timing rules |
 | [`ts-type-safety`](./ts-type-safety/SKILL.md) | Enforces TypeScript coding conventions — bans `as` casts, `any`, and `@ts-ignore`, and provides safe alternatives |
 | [`function-signature-typing`](./function-signature-typing/SKILL.md) | Enforces explicit type annotations on function signatures (arguments and return values) across statically-typed languages — turns inferred types into contracts that capture design intent |
 | [`neverthrow-setup`](./neverthrow-setup/SKILL.md) | Sets up `neverthrow` in a TypeScript project: package install, `AppError` union type, `AppResult` alias, `fromXxx` helpers, and ESLint config |
 | [`neverthrow-coding-rules`](./neverthrow-coding-rules/SKILL.md) | Enforces `neverthrow` coding conventions — bans raw `throw`, `try/catch` for logic errors, and unwrapped `Result` values |
-| [`commit-workflow`](./commit-workflow/SKILL.md) | Enforces a git commit workflow — splits changes by semantic unit (business logic, utility, UI, tests, etc.), and formats messages as English summary + blank line + Japanese detail |
-| [`design-impl-docs`](./design-impl-docs/SKILL.md) | Manages development context with two documents — `design.md` (specs/requirements, edited by user and Claude) and `impl.md` (implementation details, edited by Claude only) — for easy session resumption and subagent context sharing |
-| [`subagent-orchestration`](./subagent-orchestration/SKILL.md) | Turns the main agent into an orchestrator — delegates research, implementation, docs, and review to specialized subagents, and escalates spec/requirement questions to the user, recording decisions in `design.md` |
-| [`implement-review-loop`](./implement-review-loop/SKILL.md) | Runs the implementation phase as an implement → review → classify → record → fix loop — escalates spec/design findings via `design.md`, records other findings and responses in `impl.md`, and stops only when review findings hit zero and the user can verify |
-| [`code-review-agent`](./code-review-agent/SKILL.md) | Runs code review as parallel 5-lens review → Haiku confidence scoring → threshold filter → category-hinted findings — the five lenses are (1) external spec adherence, (2) internal doc consistency, (3) bugs & edge cases, (4) regression impact, (5) maintainability & readability. Used in `implement-review-loop`'s step 3 review |
-| [`ai-friendly-lint-rules`](./ai-friendly-lint-rules/SKILL.md) | Design conventions for AI-friendly custom lint rules (tool-agnostic: ESLint / oxlint / Biome / Ruff / Clippy / RuboCop / PMD / custom AST scripts) — unifies the 4-element error message format (what / why / how to fix / reference rule name), the 3-tier escape hatch design (absolute ban / conditional allow / explicit deviation), the A–E classification for "lint vs. leave in skill," and when to attach an autofix |
+| [`ai-friendly-lint-rules`](./ai-friendly-lint-rules/SKILL.md) | Design conventions for AI-friendly custom lint rules (tool-agnostic: ESLint / oxlint / Biome / Ruff / Clippy / RuboCop / PMD / custom AST scripts) — unifies the 4-element error message format, 3-tier escape hatches, A–E classification, and autofix rules |
+
+> Legacy workflow skills (`subagent-orchestration`, `design-impl-docs`, `implement-review-loop`, `code-review-agent`) have been moved to [`archive/`](./archive/).
+
+## Companion Components
+
+| Directory | Contents | Target in a Project |
+|-----------|----------|---------------------|
+| [`agents/`](./agents/) | Subagent definitions: `implementer.md`, `doc-reviewer.md`, `code-reviewer.md` | `.claude/agents/` |
+| [`hooks/`](./hooks/) | Workflow & safety hooks (`acceptance-guard.sh`, `heading-id-check.sh`, `commit-workflow-*.sh`, `secret-file-guard.sh`, `gh-write-guard.py`, `ask-git-push.py`, `block-force-push.py`, etc.) | `.claude/hooks/` (or global `~/.claude/hooks/`) |
+| [`scripts/`](./scripts/) | Docker Sandboxes VM isolation runner for `implementer` (`sandbox.sh`, `sandbox-skills.txt`) | `.claude/scripts/` |
 
 ## Skill Directory Structure
 
-Each skill directory bundles everything related to that skill. The contents vary by skill type:
+Each skill directory bundles everything related to that skill. Every skill keeps `SKILL.md` as a thin entry point (or lightweight router) and stores the rule body under `references/`.
 
-Every skill keeps `SKILL.md` as a thin entry point (20–35 lines) and stores the rule body in `references/rules.md`. The trigger-time context only loads `SKILL.md`; the body is read on demand after the skill is invoked.
+- **Single-body style (default):** `SKILL.md` + `references/rules.md`
+- **Router / playbook style (e.g., `dev-workflow`):** `SKILL.md` (router + route criteria) + `references/common.md` + `references/routes/` + `references/steps/`, so the agent only loads the playbook and steps needed for the current route.
 
 ### Type 1 — Rules only
-
-For skills that only define coding conventions via a prompt, with no automated side effects to verify.
 
 ```
 ts-type-safety/
@@ -39,8 +47,6 @@ ts-type-safety/
 ```
 
 ### Type 2 — Setup
-
-For skills that perform concrete, observable actions (install packages, write files, run commands). The distributable binary and evals are included; a separate workspace is not needed because the result is verifiable by running the setup itself.
 
 ```
 neverthrow-setup/
@@ -53,8 +59,6 @@ neverthrow-setup/
 ```
 
 ### Type 3 — Coding rules with behavioral proof
-
-For skills that change how the model writes code. A `workspace/` directory is included to record eval iterations as evidence that the skill actually shifts model behavior (before/after comparison).
 
 ```
 neverthrow-coding-rules/
@@ -71,11 +75,7 @@ neverthrow-coding-rules/
     └── iteration-3/
 ```
 
-If the skill needs a custom grading script (e.g., one that inspects `git log` output or other side effects that the default eval runner can't check), place it as `workspace/grade.py`. Never create a sibling directory like `<skill-name>-workspace/` at the repository root — eval artifacts always live under the skill directory's own `workspace/`.
-
-## Copying Skills to a Project
-
-Skills live in `<project>/.claude/skills/<skill-name>/SKILL.md`. Copy any skill you need into your project's `.claude/skills/` directory.
+## Copying to a Project
 
 ### 1. Clone this repository
 
@@ -88,21 +88,26 @@ git clone git@github.com:ayatsuki-meowmeow/skills.git ~/skills
 ```bash
 # From inside your project root
 mkdir -p .claude/skills
-cp -r ~/skills/<skill-name> .claude/skills/
-```
-
-Example — copying `ts-type-safety`:
-
-```bash
-mkdir -p .claude/skills
 cp -r ~/skills/ts-type-safety .claude/skills/
 ```
 
-### Copy all skills
+### 3. Copy the full development workflow bundle
 
 ```bash
-mkdir -p .claude/skills
-cp -r ~/skills/*/ .claude/skills/
+# From inside your project root
+mkdir -p .claude/skills .claude/agents .claude/hooks .claude/scripts
+
+# Workflow skills
+cp -r ~/skills/dev-workflow ~/skills/task-docs ~/skills/code-review ~/skills/commit-workflow .claude/skills/
+
+# Subagents
+cp ~/skills/agents/*.md .claude/agents/
+
+# Project hooks
+cp ~/skills/hooks/acceptance-guard.sh ~/skills/hooks/heading-id-check.sh .claude/hooks/
+
+# Optional: Docker Sandboxes VM runner for implementer
+cp ~/skills/scripts/sandbox.sh ~/skills/scripts/sandbox-skills.txt .claude/scripts/
 ```
 
-After copying, Claude Code picks up the skill automatically — no further configuration required.
+See [USAGE.md](./USAGE.md) for configuring `.claude/settings.json` and `CLAUDE.md`.

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-このリポジトリは Claude Code スキルのコレクションです。新しいスキルを追加する／既存のスキルを変更するときは、本ファイルの規約に従ってください。詳細な背景は [README.md](./README.md) を参照。
+このリポジトリは Claude Code スキルと開発ワークフロー用コンポーネントのコレクションです。新しいスキルを追加する／既存のスキルを変更するときは、本ファイルの規約に従ってください。詳細な背景は [README.md](./README.md) を参照。
 
 ## スキル保存スタイル
 
@@ -8,17 +8,12 @@
 
 スキルは以下の 3 タイプのいずれかに分類し、対応するディレクトリ構造で配置してください。
 
-### 共通: SKILL.md と references/rules.md の分離
+### 共通: SKILL.md と references/ の分離
 
-すべてのスキルは `SKILL.md` を薄い entry point（frontmatter 込みで 20〜35 行）に保ち、ルール本体は `references/rules.md` に分離します。トリガー判定時には description しか評価されず本文は invoke 後にロードされるため、本文を SKILL.md に詰めると毎回コンテキストに乗ってコスト・読み飛ばしリスクが増えます。
+すべてのスキルは `SKILL.md` を薄い entry point（通常 20〜35 行、ルーター型はルート判断に必要な最小限）に保ち、ルール本体は `references/` 配下に分離します。トリガー判定時には description しか評価されず本文は invoke 後にロードされるため、本文を SKILL.md に詰めると毎回コンテキストに乗ってコスト・読み飛ばしリスクが増えます。
 
-`SKILL.md` の構成は固定:
-
-1. frontmatter（`name` / `description` に TRIGGER/SKIP を含む）
-2. `# {Skill Name}`
-3. `## 目的` — 1〜2 行
-4. `## 参照` — `references/rules.md` を読む旨だけ
-5. `## 実行手順` — 「rules.md を読んで適用する」を中心に 3〜5 ステップ
+- **単一本体型**（既定）: ルール本体を `references/rules.md` に置く。`SKILL.md` の構成は frontmatter（`name` / `description` に TRIGGER/SKIP を含む）→ `# {Skill Name}` → `## 目的` → `## 参照` → `## 実行手順`。
+- **ルーター / playbook 分割型**（例: `dev-workflow`）: 複数のルートや段階を持つ大きなワークフローでは、`SKILL.md` をルーター（ルート判断の基準と索引）とし、`references/common.md`・`references/routes/`・`references/steps/` のように必要な分だけ読み込める単位に分割する。ファイルをまたぐ見出し参照には見出し ID（[dev-heading-ids]）を付け、編集後に `bash hooks/heading-id-check.sh --check` で整合を確認する。
 
 ### Type 1 — Rules only（規約のみ）
 
@@ -28,7 +23,7 @@
 <skill-name>/
 ├── SKILL.md
 └── references/
-    └── rules.md
+    └── rules.md        # または common.md / routes/ / steps/
 ```
 
 ### Type 2 — Setup（セットアップ系）
@@ -66,9 +61,19 @@
 
 カスタム grading スクリプトが必要な場合（`git log` 出力など、デフォルトの eval runner では検証できない副作用を見るケース）は `workspace/grade.py` として配置します。
 
+## リポジトリ直下の補助ディレクトリ
+
+スキル本体とは別に、プロジェクト横断で使うコンポーネントをリポジトリ直下に置きます。
+
+- `agents/`: ワークフローで使うサブエージェント定義（プロジェクトの `.claude/agents/` にコピーして使う）
+- `hooks/`: Claude Code の PreToolUse / PostToolUse hook スクリプト（プロジェクトの `.claude/hooks/` またはグローバルに登録して使う）
+- `scripts/`: 実装エージェントを Docker Sandboxes VM で隔離実行するための補助スクリプト（プロジェクトの `.claude/scripts/` にコピーして使う）
+- `archive/`: 廃止・後継へ統合された旧スキルのアーカイブ（履歴・eval 証跡の参照用）
+
 ## 必ず守ること
 
 - `workspace/` は **必ずスキルディレクトリ配下** に置く。リポジトリ直下に `<skill-name>-workspace/` のような兄弟ディレクトリを作らない。
 - 配布用バイナリ（`.skill` ファイル）の名前はスキルディレクトリ名と一致させる（例: `neverthrow-setup/neverthrow-setup.skill`）。
 - 新しいスキルを追加したら [README.md](./README.md) と [README.ja.md](./README.ja.md) の "Available Skills" 表に 1 行追記する。
-- スキル entry point のファイル名は `SKILL.md`（大文字固定）。ルール本体は `references/rules.md` に置く。
+- スキル entry point のファイル名は `SKILL.md`（大文字固定）。ルール本体は `references/` 配下に置く。
+- ワークフロー系スキル（`dev-workflow` / `task-docs` / `code-review` / `commit-workflow`）および `agents/`・`hooks/`・`scripts/` を変更したら、`bash hooks/heading-id-check.sh --check` で見出し ID の参照切れが無いことを確認する。
