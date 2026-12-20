@@ -1,6 +1,6 @@
 # Skills
 
-開発向け Claude Code スキルおよびワークフロー用コンポーネント集です。
+開発向け Claude Code / Antigravity スキルおよびワークフロー用コンポーネント集です。
 
 > English version: [README.md](./README.md)
 
@@ -26,8 +26,8 @@
 
 | ディレクトリ | 内容 | プロジェクト側の配置先 |
 |---|---|---|
-| [`agents/`](./agents/) | サブエージェント定義 3 種（`implementer.md`, `doc-reviewer.md`, `code-reviewer.md`） | `.claude/agents/` |
-| [`hooks/`](./hooks/) | ワークフロー・安全網用 hook（`acceptance-guard.sh`, `heading-id-check.sh`, `commit-workflow-*.sh`, `secret-file-guard.sh`, `gh-write-guard.py`, `ask-git-push.py`, `block-force-push.py` 等） | `.claude/hooks/`（またはグローバル `~/.claude/hooks/`） |
+| [`agents/`](./agents/) | サブエージェント定義 3 種（`implementer.md`, `doc-reviewer.md`, `code-reviewer.md`） | `.claude/agents/` または `.agents/agents/` |
+| [`hooks/`](./hooks/) | ワークフロー・安全網用 hook（Claude Code / Antigravity 両対応: `acceptance-guard.sh`, `heading-id-check.sh`, `commit-workflow-*.sh`, `secret-file-guard.sh`, `gh-write-guard.py`, `ask-git-push.py`, `block-force-push.py` 等） | `.claude/hooks/` / `.agents/hooks/`（またはグローバル登録） |
 | [`scripts/`](./scripts/) | `implementer` を Docker Sandboxes の VM で隔離実行するスクリプト（`sandbox.sh`, `sandbox-skills.txt`） | `.claude/scripts/` |
 
 ## スキルディレクトリの構成
@@ -110,4 +110,21 @@ cp ~/skills/hooks/acceptance-guard.sh ~/skills/hooks/heading-id-check.sh .claude
 cp ~/skills/scripts/sandbox.sh ~/skills/scripts/sandbox-skills.txt .claude/scripts/
 ```
 
-`.claude/settings.json` や `CLAUDE.md` の設定例は [USAGE.ja.md](./USAGE.ja.md) を参照してください。
+`.claude/settings.json` や `CLAUDE.md` の設定例、および Antigravity 向けの導入手順（`~/.gemini/config/skills.json` / `hooks.json`、プロジェクト側の `.agents/`）は [USAGE.ja.md](./USAGE.ja.md) を参照してください。
+
+### 4. Antigravity でグローバルに使う
+
+Antigravity ではスキルをコピー・シンボリックリンクせず、`~/.gemini/config/skills.json` から `~/skills` を直接登録できます。
+
+```json
+{
+  "entries": [
+    {
+      "path": "~/skills",
+      "exclude": ["archive", "agents", "hooks", "scripts", "docs"]
+    }
+  ]
+}
+```
+
+フックの登録（`~/.gemini/config/hooks.json`）やプロジェクト単位の `.agents/` 設定は [USAGE.ja.md](./USAGE.ja.md) を参照してください。

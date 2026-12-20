@@ -128,3 +128,56 @@ cp ~/skills/scripts/sandbox.sh ~/skills/scripts/sandbox-skills.txt .claude/scrip
 ### 4. VM で使う規約スキルを設定する（任意）
 
 `sandbox.sh` を使う場合は、`.claude/scripts/sandbox-skills.txt` に `~/.claude/skills/` から VM に写したい規約スキル名（例: `ts-type-safety`, `neverthrow-coding-rules`）を 1 行 1 つで記載し、`.gitignore` に `.claude/worktrees/` を追加してください。
+
+## Antigravity 向けの導入手順
+
+`hooks/` 配下のスクリプトは標準入力 JSON の形式（`toolCall` / `hookEventName` の有無）から Claude Code か Antigravity かを自動判別するため、同じスクリプトを両方で使えます。
+
+### グローバル設定（`~/.gemini/config/`）
+
+- `skills.json`: `~/skills` を `entries` に登録（`exclude: ["archive", "agents", "hooks", "scripts", "docs"]`）
+- `AGENTS.md`: グローバルルール（`CLAUDE.md` 相当）を配置
+- `hooks.json`: `~/skills/hooks/` の各フックを Antigravity のツール名（`run_command`, `read_file`, `write_file`, `edit_file` 等）で登録
+  - `commit-workflow-flag.sh` は Antigravity では `PostToolUse` の `read_file|view_file` に登録する（`commit-workflow/SKILL.md` 等の読み込みを検知してセッションフラグを立てる）
+
+### プロジェクト設定（`.agents/`）
+
+プロジェクト単位でワークフローを導入する場合は `.agents/` 配下に配置し、プロジェクト直下に `AGENTS.md`（または `GEMINI.md`）を置きます。
+
+```bash
+mkdir -p .agents/skills .agents/agents .agents/hooks
+cp -r ~/skills/dev-workflow ~/skills/task-docs ~/skills/code-review ~/skills/commit-workflow .agents/skills/
+cp ~/skills/agents/*.md .agents/agents/
+cp ~/skills/hooks/heading-id-check.sh .agents/hooks/
+```
+
+`.agents/hooks.json` に `heading-id-check.sh` を登録する例:
+
+```json
+{
+  "heading-id-check": {
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file|replace_file_content|multi_replace_file_content|write_to_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ./hooks/heading-id-check.sh"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ./hooks/heading-id-check.sh"
+          }
+        ]
+      }
+    ]
+  }
+}
+```

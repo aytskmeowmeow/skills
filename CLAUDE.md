@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-このリポジトリは Claude Code スキルと開発ワークフロー用コンポーネントのコレクションです。新しいスキルを追加する／既存のスキルを変更するときは、本ファイルの規約に従ってください。詳細な背景は [README.md](./README.md) を参照。
+このリポジトリは Claude Code / Antigravity 向けスキルと開発ワークフロー用コンポーネントのコレクションです。新しいスキルを追加する／既存のスキルを変更するときは、本ファイルの規約に従ってください。詳細な背景は [README.md](./README.md) を参照。
 
 ## スキル保存スタイル
 
@@ -65,10 +65,11 @@
 
 スキル本体とは別に、プロジェクト横断で使うコンポーネントをリポジトリ直下に置きます。
 
-- `agents/`: ワークフローで使うサブエージェント定義（プロジェクトの `.claude/agents/` にコピーして使う）
-- `hooks/`: Claude Code の PreToolUse / PostToolUse hook スクリプト（プロジェクトの `.claude/hooks/` またはグローバルに登録して使う）
+- `agents/`: ワークフローで使うサブエージェント定義（Claude Code は `.claude/agents/`、Antigravity は `.agents/agents/` にコピーして使う）
+- `hooks/`: Claude Code / Antigravity 両対応の PreToolUse / PostToolUse hook スクリプト（入力 JSON の形式から自動判別。プロジェクトの `.claude/hooks/` / `.agents/hooks/` またはグローバルに登録して使う）
 - `scripts/`: 実装エージェントを Docker Sandboxes VM で隔離実行するための補助スクリプト（プロジェクトの `.claude/scripts/` にコピーして使う）
 - `archive/`: 廃止・後継へ統合された旧スキルのアーカイブ（履歴・eval 証跡の参照用）
+- `.agents/`: このリポジトリ自体を Antigravity で開いたとき用の `skills.json` / `hooks.json`
 
 ## 必ず守ること
 

@@ -1,6 +1,6 @@
 # Skills
 
-A collection of Claude Code skills and workflow components for development.
+A collection of Claude Code / Antigravity skills and workflow components for development.
 
 > Japanese version: [README.ja.md](./README.ja.md)
 
@@ -26,8 +26,8 @@ Four of these skills — `dev-workflow`, `task-docs`, `code-review`, `commit-wor
 
 | Directory | Contents | Target in a Project |
 |-----------|----------|---------------------|
-| [`agents/`](./agents/) | Subagent definitions: `implementer.md`, `doc-reviewer.md`, `code-reviewer.md` | `.claude/agents/` |
-| [`hooks/`](./hooks/) | Workflow & safety hooks (`acceptance-guard.sh`, `heading-id-check.sh`, `commit-workflow-*.sh`, `secret-file-guard.sh`, `gh-write-guard.py`, `ask-git-push.py`, `block-force-push.py`, etc.) | `.claude/hooks/` (or global `~/.claude/hooks/`) |
+| [`agents/`](./agents/) | Subagent definitions: `implementer.md`, `doc-reviewer.md`, `code-reviewer.md` | `.claude/agents/` or `.agents/agents/` |
+| [`hooks/`](./hooks/) | Workflow & safety hooks (Claude Code & Antigravity dual-protocol: `acceptance-guard.sh`, `heading-id-check.sh`, `commit-workflow-*.sh`, `secret-file-guard.sh`, `gh-write-guard.py`, `ask-git-push.py`, `block-force-push.py`, etc.) | `.claude/hooks/` / `.agents/hooks/` (or global config) |
 | [`scripts/`](./scripts/) | Docker Sandboxes VM isolation runner for `implementer` (`sandbox.sh`, `sandbox-skills.txt`) | `.claude/scripts/` |
 
 ## Skill Directory Structure
@@ -110,4 +110,21 @@ cp ~/skills/hooks/acceptance-guard.sh ~/skills/hooks/heading-id-check.sh .claude
 cp ~/skills/scripts/sandbox.sh ~/skills/scripts/sandbox-skills.txt .claude/scripts/
 ```
 
-See [USAGE.md](./USAGE.md) for configuring `.claude/settings.json` and `CLAUDE.md`.
+See [USAGE.md](./USAGE.md) for configuring `.claude/settings.json` / `CLAUDE.md` and Antigravity (`~/.gemini/config/` / `.agents/`).
+
+### 4. Global setup for Antigravity
+
+In Antigravity, register `~/skills` directly via `~/.gemini/config/skills.json` (no symlinks required):
+
+```json
+{
+  "entries": [
+    {
+      "path": "~/skills",
+      "exclude": ["archive", "agents", "hooks", "scripts", "docs"]
+    }
+  ]
+}
+```
+
+See [USAGE.md](./USAGE.md) for Antigravity `hooks.json` and per-project `.agents/` setup.

@@ -128,3 +128,56 @@ cp ~/skills/scripts/sandbox.sh ~/skills/scripts/sandbox-skills.txt .claude/scrip
 ### 4. Customize coding convention skills for VM (optional)
 
 If using `sandbox.sh`, list the coding-rule skills from `~/.claude/skills/` that `implementer` should follow in `.claude/scripts/sandbox-skills.txt` (one per line), and add `.claude/worktrees/` to `.gitignore`.
+
+## Antigravity Setup
+
+Every script under `hooks/` auto-detects whether it was invoked by Antigravity (`toolCall` / `hookEventName` in stdin JSON) or Claude Code, so the same scripts work on both platforms.
+
+### Global Setup (`~/.gemini/config/`)
+
+- `skills.json`: register `~/skills` under `entries` (`exclude: ["archive", "agents", "hooks", "scripts", "docs"]`).
+- `AGENTS.md`: global rules (equivalent to `~/.claude/CLAUDE.md`).
+- `hooks.json`: register hooks from `~/skills/hooks/` using Antigravity tool names (`run_command`, `read_file`, `write_file`, `edit_file`, etc.).
+  - Attach `commit-workflow-flag.sh` to `PostToolUse` on `read_file|view_file` (sets the session flag when `commit-workflow/SKILL.md` or its `references/rules.md` is read).
+
+### Project Setup (`.agents/`)
+
+For per-project workflow adoption, place files under `.agents/` and add an entry point in `AGENTS.md` (or `GEMINI.md`):
+
+```bash
+mkdir -p .agents/skills .agents/agents .agents/hooks
+cp -r ~/skills/dev-workflow ~/skills/task-docs ~/skills/code-review ~/skills/commit-workflow .agents/skills/
+cp ~/skills/agents/*.md .agents/agents/
+cp ~/skills/hooks/heading-id-check.sh .agents/hooks/
+```
+
+Example `.agents/hooks.json` for `heading-id-check.sh`:
+
+```json
+{
+  "heading-id-check": {
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file|replace_file_content|multi_replace_file_content|write_to_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ./hooks/heading-id-check.sh"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ./hooks/heading-id-check.sh"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
