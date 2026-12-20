@@ -4,12 +4,12 @@
 
 | 項目 | 状態 | 確認した事実 |
 |---|---|---|
-| `hooks/heading-id-check.sh` の `skills-repo` 対象拡張 + `shellcheck` 準拠修正 | 未着手 | — |
-| 既存 `.sh` スクリプトの `shellcheck` 準拠修正（`gh-allowlist-guard.sh` / `commit-workflow-reminder.sh` / `secret-file-guard.sh` / `sandbox.sh` / `agent-collab/scripts/peer.sh`） | 未着手 | — |
-| `scripts/lint.sh` 作成（実行権限付与・macOS bash 3.2 互換） | 未着手 | — |
-| `.github/workflows/lint.yml` 作成 | 未着手 | — |
-| `CLAUDE.md` 更新（`scripts/lint.sh` 案内追記） | 未着手 | — |
-| 検証実施（`/bin/bash scripts/lint.sh`・異常系・`heading-id-check.sh` 拡張回帰・修正フック動作・`peer.sh` テスト） | 未着手 | — |
+| `hooks/heading-id-check.sh` の `skills-repo` 対象拡張 + `shellcheck` 準拠修正 | 完了 | `build_specs` / `in_range` を直下の全非 `archive` スキルへ拡張し、SC1087 / SC2016 / SC1003 を解消 |
+| 既存 `.sh` スクリプトの `shellcheck` 準拠修正（`gh-allowlist-guard.sh` / `commit-workflow-reminder.sh` / `secret-file-guard.sh` / `sandbox.sh` / `agent-collab/scripts/peer.sh`） | 完了 | 全対象 10 ファイル（新規 `scripts/lint.sh` 含む）で `shellcheck` 指摘 0 件を確認 |
+| `scripts/lint.sh` 作成（実行権限付与・macOS bash 3.2 互換） | 完了 | `/bin/bash -n`・`test -x`・`/bin/bash scripts/lint.sh` すべて通過 |
+| `.github/workflows/lint.yml` 作成 | 完了 | `push` (`main`) / `pull_request` で `bash scripts/lint.sh` を実行する定義を作成、YAML 構文検証済み |
+| `CLAUDE.md` 更新（`scripts/lint.sh` 案内追記） | 完了 | `scripts/` 説明と「必ず守ること」へ `bash scripts/lint.sh` を追記済み |
+| 検証実施（`/bin/bash scripts/lint.sh`・異常系・`heading-id-check.sh` 拡張回帰・修正フック動作・`peer.sh` テスト） | 完了 | `/bin/bash scripts/lint.sh`（10 files）通過、`test-lint.sh` 41/41 PASS（親 `.bak` パス耐性含む）、`test-peer.sh` 79/79 PASS、`peer.sh` ライブ疎通（`--peer auto` / `--peer agy`）で警告ゼロの `OK` 確認 |
 
 ## 構成
 
@@ -29,12 +29,12 @@
 
 1. **`heading-id-check.sh` のスキルディレクトリ動的検出**:
    - `set -f`（noglob）が有効なスクリプトのため、スキル列挙時のみ一時的に `set +f` / `set -f` で `for d in "$root"/*/` を走査する（既存の `project` モード `docs/*/` 走査と同じパターン）。
-   - `archive` 以外かつ `${d}SKILL.md` が存在するディレクトリを `spec` に追加し、除外 pathspec は `':!*/workspace' ':!*/evals' ':!*.skill'` に統一する。`def_spec`（ワークフロー 4 スキル）と `project` モードは変更しない。
+   - `archive` 以外かつ `${d}SKILL.md` が存在するディレクトリを `spec` に追加し、各スキルごとのリテラル除外 `":!$name/workspace"`・`":!$name/evals"` と `':(exclude,glob)**/*.skill'` を設定する（git pathspec でワイルドカード除外だとサブディレクトリ配下が漏れるのを防ぐため）。`def_spec`（ワークフロー 4 スキル）と `project` モードは変更しない。
    - `in_range()` は `top=${rel%%/*}` を取り、`*/workspace/*`・`*/evals/*`・`*.skill` を先に除外したうえで、`top` が `archive` 以外かつ `[ -f "$root/$top/SKILL.md" ]` なら対象とする。
 2. **`scripts/lint.sh` のルート解決・対象列挙・実行方針**:
    - リポジトリルートは `BASH_SOURCE[0]` の親ディレクトリ（`scripts/` の 1 つ上）を基準に解決する（`git` の外部設定に依存せず、どの作業ディレクトリから呼んでも安定して動作させるため）。
    - シェルスクリプト検出対象は `hooks/*.sh`・`scripts/*.sh`・直下非 `archive` スキル（`SKILL.md` を持つディレクトリ）配下の `scripts/*.sh` とし、`*.bak*` は除外する。
-   - 構文チェックは `bash -n`（CI の Linux と macOS の双方で動作する PATH 上の `bash`）で行い、ローカル検証では `/bin/bash scripts/lint.sh` および `/bin/bash -n` で macOS 標準 bash 3.2 互換性を確認する。
+   - 構文チェックおよび `heading-id-check.sh` 実行は `"${BASH:-bash}"` を使用し、呼び出し元のシェル（`bash scripts/lint.sh` 時は PATH 上の `bash`、`/bin/bash scripts/lint.sh` 時は macOS 標準 `/bin/bash` 3.2）をそのまま子プロセスへ引き継ぐ。
    - `shellcheck` は `-S` 等で絞らずデフォルト全レベル（info 含む）で 0 件を合格基準とする。未導入時は `brew install shellcheck`（macOS）/ `apt-get install shellcheck`（Linux）を stderr に案内して終了コード `1` で終了する。
    - 引数なし実行時は 3 つのチェック（`heading-id-check`・`bash -n`・`shellcheck`）を失敗時も途中で打ち切らず最後まで実行して結果を集約し、1 つでも失敗があれば終了コード `1` を返す。
 3. **`hooks/heading-id-check.sh` の `git` 実行環境**:
@@ -86,3 +86,19 @@
 | 5 | 記述漏れ | `heading-id-check` 失敗時に後続チェックを続行するか打ち切るかが不明確 | 技術的判断 2 に 3 チェックすべて実行して結果集約後に終了コード `1` を返す方針を明記した | 対応済み |
 | 6 | 記述漏れ | `shellcheck` 全レベル基準と `scripts/lint.sh` のリポジトリルート解決方法が技術的判断 2 に未記載 | 技術的判断 2 に `BASH_SOURCE[0]` 基準のルート解決とデフォルト全レベル基準を追記した | 対応済み |
 | 7 | 記述漏れ | 対象全 `.sh` ファイルのうち指摘 0 件の既存ファイルの内訳が不明 | 技術的判断 4 に事前調査結果（全 9 ファイル中 6 件修正・3 件は既に 0 件）を追記した | 対応済み |
+
+### レビュー第 1 回(2026-12-20、コード)
+
+| # | 区分 | 指摘要約 | 対応と理由 | 状態 |
+|---|---|---|---|---|
+| 1 | 3. バグ・エッジケース | `scripts/lint.sh` の `*.bak*` 除外がフルパス照合のため親パスに `.bak` を含むと全 `.sh` が除外される | `${f##*/}` でベース名のみを `*.bak*` 照合するよう修正した | 対応済み |
+| 2 | 3. バグ・エッジケース | `scripts/lint.sh` 内部が `bash` を直接呼ぶため `/bin/bash scripts/lint.sh` 実行時に bash 3.2 互換検証が引き継がれない | `"${BASH:-bash}"` で呼び出し元シェルを子プロセスへ引き継ぐよう修正し、`impl.md` 技術的判断 2 も更新した | 対応済み |
+| 3 | 3. バグ・エッジケース | `dirname "${BASH_SOURCE[0]}"` に `--` が無くハイフン始まりパスで誤認する | `dirname -- "${BASH_SOURCE[0]}"` に修正した | 対応済み |
+
+- lint 化の候補: `CLAUDE.md`（スキル保存スタイル / 必ず守ること） / 非 `archive` スキルの `SKILL.md`・`references/` 存在確認と `README.md` / `README.ja.md` 一覧表への追記漏れを `scripts/lint.sh` で機械検証する / 新規スキル追加時の構造違反・追記漏れを防ぐため
+- lint 化の候補: `CLAUDE.md`（`hooks/`・CI ワークフロー品質） / `scripts/lint.sh` の検査対象を `hooks/*.py`（`py_compile` / `ruff`）および `.github/workflows/*.yml`（`actionlint` 等）へ拡張する / Python フックとワークフロー YAML にも静的解析ゲートを設けるため
+
+### レビュー第 2 回(2026-12-20、コード)
+
+- 指摘なし
+- lint 化の候補: なし

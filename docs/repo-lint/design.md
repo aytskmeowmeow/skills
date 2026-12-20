@@ -31,7 +31,7 @@
 - **参照スキャン（`spec`）**:
   - 固定対象: `agents`・`hooks`・`scripts`・`CLAUDE.md`・（存在すれば）`AGENTS.md`
   - 動的対象: リポジトリ直下のディレクトリ `<dir>` のうち、`archive` ではなく、かつ `<dir>/SKILL.md` が存在するすべての `<dir>`
-  - 除外: `':!*/workspace'`・`':!*/evals'`・`':!*.skill'`
+  - 除外: 各スキル配下の `workspace`・`evals`（リテラル除外 `":!<dir>/workspace"`・`":!<dir>/evals"`）および `':(exclude,glob)**/*.skill'`
 - **編集対象判定（`in_range`）**:
   - `*/workspace/*`・`*/evals/*`・`*.skill` は対象外（`return 1`）
   - `CLAUDE.md`・`AGENTS.md`・`agents/*`・`hooks/*`・`scripts/*` は対象（`return 0`）

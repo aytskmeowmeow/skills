@@ -67,7 +67,7 @@
 
 - `agents/`: ワークフローで使うサブエージェント定義（Claude Code は `.claude/agents/`、Antigravity は `.agents/agents/` にコピーして使う）
 - `hooks/`: Claude Code / Antigravity 両対応の PreToolUse / PostToolUse hook スクリプト（入力 JSON の形式から自動判別。プロジェクトの `.claude/hooks/` / `.agents/hooks/` またはグローバルに登録して使う）
-- `scripts/`: 実装エージェントを Docker Sandboxes VM で隔離実行するための補助スクリプト（プロジェクトの `.claude/scripts/` にコピーして使う）
+- `scripts/`: 実装エージェントを Docker Sandboxes VM で隔離実行するための補助スクリプト（プロジェクトの `.claude/scripts/` にコピーして使う `sandbox.sh` / `sandbox-skills.txt`）およびリポジトリ全体の静的検証スクリプト（`lint.sh`）
 - `archive/`: 廃止・後継へ統合された旧スキルのアーカイブ（履歴・eval 証跡の参照用）
 - `.agents/`: このリポジトリ自体を Antigravity で開いたとき用の `skills.json` / `hooks.json`
 
@@ -77,4 +77,4 @@
 - 配布用バイナリ（`.skill` ファイル）の名前はスキルディレクトリ名と一致させる（例: `neverthrow-setup/neverthrow-setup.skill`）。
 - 新しいスキルを追加したら [README.md](./README.md) と [README.ja.md](./README.ja.md) の "Available Skills" 表に 1 行追記する。
 - スキル entry point のファイル名は `SKILL.md`（大文字固定）。ルール本体は `references/` 配下に置く。
-- ワークフロー系スキル（`dev-workflow` / `task-docs` / `code-review` / `commit-workflow`）および `agents/`・`hooks/`・`scripts/` を変更したら、`bash hooks/heading-id-check.sh --check` で見出し ID の参照切れが無いことを確認する。
+- スキル・`agents/`・`hooks/`・`scripts/` を変更したら、`bash scripts/lint.sh` で見出し ID の参照切れが無いこと、および対象シェルスクリプトの `bash -n` と `shellcheck` が通ることを確認する。
