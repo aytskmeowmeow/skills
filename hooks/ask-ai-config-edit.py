@@ -38,21 +38,28 @@ import sys
 
 HOME = os.path.expanduser("~")
 CLAUDE_HOOKS_DIR = os.path.join(HOME, ".claude", "hooks")
+GEMINI_CONFIG_DIR = os.path.join(HOME, ".gemini", "config")
 
-CONFIG_FILENAMES = {"CLAUDE.md", "CLAUDE.local.md"}
+CONFIG_FILENAMES = {"CLAUDE.md", "CLAUDE.local.md", "GEMINI.md", "AGENTS.md"}
 CLAUDE_SUBDIRS = ("skills", "agents", "commands", "rules", "hooks", "output-styles")
+AGENTS_SUBDIRS = ("skills", "agents", "rules", "plugins", "hooks")
 SETTINGS_FILENAMES = {"settings.json", "settings.local.json"}
+AGENTS_CONFIG_FILENAMES = {"hooks.json", "skills.json", "plugins.json", "rules.json", "mcp_config.json"}
 
 # Bash のコマンド文字列で探す表記
 BASH_MARKERS = (
     "CLAUDE.md",
     "CLAUDE.local.md",
+    "GEMINI.md",
+    "AGENTS.md",
     "SKILL.md",
     ".claude/settings",
+    ".agents/",
+    ".gemini/config/",
 ) + tuple(f".claude/{d}" for d in CLAUDE_SUBDIRS)
 
 REASON = (
-    "AI 設定 (CLAUDE.md / skill / hook / agent など) を変更しようとしています。"
+    "AI 設定 (CLAUDE.md / AGENTS.md / GEMINI.md / skill / hook / agent など) を変更しようとしています。"
     "変更内容と理由が意図どおりか確かめてください。"
 )
 
@@ -226,13 +233,14 @@ def normalize(path: str, cwd: str) -> str:
 
 
 def hook_targets() -> set:
-    """~/.claude/hooks に置かれた hook の実体パス (シンボリックリンクは解決する)。"""
+    """~/.claude/hooks とこのスクリプトと同じ hooks/ に置かれた hook の実体パス。"""
     targets = {os.path.realpath(__file__)}
-    try:
-        for name in os.listdir(CLAUDE_HOOKS_DIR):
-            targets.add(os.path.realpath(os.path.join(CLAUDE_HOOKS_DIR, name)))
-    except OSError:
-        pass
+    for hooks_dir in (CLAUDE_HOOKS_DIR, os.path.dirname(os.path.realpath(__file__))):
+        try:
+            for name in os.listdir(hooks_dir):
+                targets.add(os.path.realpath(os.path.join(hooks_dir, name)))
+        except OSError:
+            pass
     return targets
 
 
@@ -260,16 +268,28 @@ def is_protected(path: str) -> bool:
     for i, part in enumerate(parts[:-1]):
         if part == ".claude" and i + 1 < len(parts) - 1 and parts[i + 1] in CLAUDE_SUBDIRS:
             return True
+        if part == ".agents" and i + 1 < len(parts) - 1 and parts[i + 1] in AGENTS_SUBDIRS:
+            return True
+        if part == ".gemini" and i + 1 < len(parts) and parts[i + 1] == "config":
+            return True
     if name in SETTINGS_FILENAMES and len(parts) >= 2 and parts[-2] == ".claude":
         return True
-    if os.path.realpath(path) in hook_targets():
+    if name in AGENTS_CONFIG_FILENAMES and len(parts) >= 2 and parts[-2] in (".agents", "config"):
+        return True
+    real = os.path.realpath(path)
+    if real in hook_targets():
+        return True
+    if real.startswith(os.path.realpath(GEMINI_CONFIG_DIR) + os.sep):
         return True
     if inside_skill_dir(path):
         return True
     return False
 
 
-def ask() -> int:
+def ask(is_antigravity: bool = False) -> int:
+    if is_antigravity:
+        print(json.dumps({"decision": "force_ask", "reason": REASON}, ensure_ascii=False))
+        return 0
     print(json.dumps({
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
@@ -286,28 +306,52 @@ def main() -> int:
     except (json.JSONDecodeError, ValueError):
         return 0
 
-    tool = data.get("tool_name", "")
-    tool_input = data.get("tool_input", {}) or {}
-    cwd = data.get("cwd", "")
+    is_antigravity = "toolCall" in data or "hookEventName" in data
 
-    if tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
-        key = "notebook_path" if tool == "NotebookEdit" else "file_path"
-        target = tool_input.get(key, "")
-        if isinstance(target, str) and target and is_protected(normalize(target, cwd)):
-            return ask()
+    def allow() -> int:
+        if is_antigravity:
+            print("{}")
         return 0
 
-    if tool == "Bash":
-        command = tool_input.get("command", "")
+    cwd = data.get("cwd", "")
+    if is_antigravity:
+        tc = data.get("toolCall") or {}
+        tool = tc.get("name", "")
+        tool_input = tc.get("args") or {}
+    else:
+        tool = data.get("tool_name", "")
+        tool_input = data.get("tool_input", {}) or {}
+
+    if tool in (
+        "Write", "Edit", "MultiEdit", "NotebookEdit",
+        "write_file", "edit_file", "write_to_file",
+        "replace_file_content", "multi_replace_file_content",
+    ):
+        if tool == "NotebookEdit":
+            target = tool_input.get("notebook_path", "")
+        elif is_antigravity:
+            target = tool_input.get("Path") or tool_input.get("TargetFile") or ""
+        else:
+            target = tool_input.get("file_path", "")
+        if isinstance(target, str) and target and is_protected(normalize(target, cwd)):
+            return ask(is_antigravity)
+        return allow()
+
+    if tool in ("Bash", "run_command"):
+        command = (
+            (tool_input.get("CommandLine") or tool_input.get("command") or "")
+            if is_antigravity
+            else tool_input.get("command", "")
+        )
         if isinstance(command, str) and command:
             if is_read_only_command(command) or is_skill_script_run(command, cwd):
-                return 0
+                return allow()
             checked = strip_commit_message(command)
             if any(m in checked for m in BASH_MARKERS):
-                return ask()
-        return 0
+                return ask(is_antigravity)
+        return allow()
 
-    return 0
+    return allow()
 
 
 if __name__ == "__main__":

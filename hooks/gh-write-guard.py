@@ -142,8 +142,12 @@ API_WRITE_METHODS = ("POST", "PATCH", "PUT", "DELETE")
 
 GH_TOKEN_RE = re.compile(r"(^|[^\w./-])gh\b")
 
-# プロジェクトごとの追加許可リスト。$CLAUDE_PROJECT_DIR からの相対パス。
+# プロジェクトごとの追加許可リスト。プロジェクトルートからの相対パス。
 PROJECT_ALLOW_FILE = os.path.join(".claude", "gh-write-allow.json")
+PROJECT_ALLOW_FILES = (
+    os.path.join(".claude", "gh-write-allow.json"),
+    os.path.join(".agents", "gh-write-allow.json"),
+)
 
 
 # api_writes の path で使えるプレースホルダ。数字 1 つ以上の 1 セグメントに一致する。
@@ -187,61 +191,64 @@ def compile_api_path(path: str) -> re.Pattern[str] | None:
     return re.compile("^" + "/".join(parts) + "$")
 
 
-def load_project_allow() -> tuple[set[tuple[str, ...]], ApiWrites, str]:
+def load_project_allow(project_dir: str = "") -> tuple[set[tuple[str, ...]], ApiWrites, str]:
     """プロジェクトの追加許可を読む。(サブコマンド許可, gh api 許可, 読み込みエラー) を返す。
 
     ファイルが無ければ空。壊れていれば空とエラー内容を返す。
     """
-    project_dir = os.environ.get("CLAUDE_PROJECT_DIR", "")
+    if not project_dir:
+        project_dir = os.environ.get("CLAUDE_PROJECT_DIR", "")
     if not project_dir:
         return set(), [], ""
-    path = os.path.join(project_dir, PROJECT_ALLOW_FILE)
-    if not os.path.isfile(path):
-        return set(), [], ""
 
-    try:
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
-    except (OSError, ValueError) as e:
-        return set(), [], f"{path} を読み込めないため、追加許可を無視しました ({e})。"
-
-    if not isinstance(data, dict):
-        return set(), [], f"{path} の中身がオブジェクトでないため、追加許可を無視しました。"
-    entries = data.get("allowed_writes", [])
-    api_entries = data.get("api_writes", [])
-    if not isinstance(entries, list) or not isinstance(api_entries, list):
-        return set(), [], f"{path} の allowed_writes / api_writes が配列でないため、追加許可を無視しました。"
-
-    writes = set()
-    for entry in entries:
-        words = tuple(entry.split()) if isinstance(entry, str) else ()
-        if len(words) != 2 or words[0] == "api":
-            return set(), [], (
-                f"{path} の allowed_writes の要素 {entry!r} が「サブコマンド サブサブコマンド」の 2 語でない"
-                "(または gh api) ため、追加許可を全て無視しました。"
-            )
-        writes.add(words)
-
+    writes: set[tuple[str, ...]] = set()
     api_writes: ApiWrites = []
-    for entry in api_entries:
-        method = entry.get("method") if isinstance(entry, dict) else None
-        api_path = entry.get("path") if isinstance(entry, dict) else None
-        pattern = compile_api_path(api_path) if isinstance(api_path, str) else None
-        if not isinstance(method, str) or method.upper() not in API_WRITE_METHODS or pattern is None:
-            return set(), [], (
-                f"{path} の api_writes の要素 {entry!r} が不正なため、追加許可を全て無視しました。"
-                f" method は {'/'.join(API_WRITE_METHODS)} のいずれか、path は英数字と ._- の"
-                f"セグメントか {API_PATH_NUMBER} だけで書いてください。"
-            )
-        api_writes.append((method.upper(), pattern))
+    for rel_path in PROJECT_ALLOW_FILES:
+        path = os.path.join(project_dir, rel_path)
+        if not os.path.isfile(path):
+            continue
+
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, ValueError) as e:
+            return set(), [], f"{path} を読み込めないため、追加許可を無視しました ({e})。"
+
+        if not isinstance(data, dict):
+            return set(), [], f"{path} の中身がオブジェクトでないため、追加許可を無視しました。"
+        entries = data.get("allowed_writes", [])
+        api_entries = data.get("api_writes", [])
+        if not isinstance(entries, list) or not isinstance(api_entries, list):
+            return set(), [], f"{path} の allowed_writes / api_writes が配列でないため、追加許可を無視しました。"
+
+        for entry in entries:
+            words = tuple(entry.split()) if isinstance(entry, str) else ()
+            if len(words) != 2 or words[0] == "api":
+                return set(), [], (
+                    f"{path} の allowed_writes の要素 {entry!r} が「サブコマンド サブサブコマンド」の 2 語でない"
+                    "(または gh api) ため、追加許可を全て無視しました。"
+                )
+            writes.add(words)
+
+        for entry in api_entries:
+            method = entry.get("method") if isinstance(entry, dict) else None
+            api_path = entry.get("path") if isinstance(entry, dict) else None
+            pattern = compile_api_path(api_path) if isinstance(api_path, str) else None
+            if not isinstance(method, str) or method.upper() not in API_WRITE_METHODS or pattern is None:
+                return set(), [], (
+                    f"{path} の api_writes の要素 {entry!r} が不正なため、追加許可を全て無視しました。"
+                    f" method は {'/'.join(API_WRITE_METHODS)} のいずれか、path は英数字と ._- の"
+                    f"セグメントか {API_PATH_NUMBER} だけで書いてください。"
+                )
+            api_writes.append((method.upper(), pattern))
 
     return writes, api_writes, ""
 
 
-def block(reason: str, project_error: str = "") -> int:
+def block(reason: str, project_error: str = "", is_antigravity: bool = False) -> int:
     if project_error:
         reason += "\n" + project_error
-    sys.stderr.write(
+    message = (
         reason
         + "\n\n"
         + "この hook は、読み取り専用と確認できた gh 操作と、user が明示的に許可した書き込み操作"
@@ -251,8 +258,12 @@ def block(reason: str, project_error: str = "") -> int:
         + "~/skills/hooks/gh-write-guard.py の READONLY に 1 行追加すれば通ります。\n"
         + "書き込み操作を新たに許可する場合は ALLOWED_WRITES、またはプロジェクトの "
         + PROJECT_ALLOW_FILE
-        + " に追加しますが、これは user の判断事項です。\n"
+        + " (.agents/gh-write-allow.json) に追加しますが、これは user の判断事項です。\n"
     )
+    if is_antigravity:
+        print(json.dumps({"decision": "deny", "reason": message.strip()}, ensure_ascii=False))
+        return 0
+    sys.stderr.write(message)
     return 2
 
 
@@ -425,21 +436,43 @@ def main() -> int:
         # 入力が読めない場合はブロックしない (hook 起因で作業を止めない)
         return 0
 
-    command = data.get("tool_input", {}).get("command", "")
-    if not isinstance(command, str) or not command:
+    is_antigravity = "toolCall" in data or "hookEventName" in data
+
+    def allow() -> int:
+        if is_antigravity:
+            print("{}")
         return 0
+
+    if is_antigravity:
+        args = (data.get("toolCall") or {}).get("args") or {}
+        command = args.get("CommandLine") or args.get("command") or ""
+        workspace_paths = data.get("workspacePaths") or []
+        project_dir = (
+            workspace_paths[0]
+            if isinstance(workspace_paths, list) and workspace_paths and isinstance(workspace_paths[0], str)
+            else data.get("cwd", "")
+        )
+    else:
+        command = (data.get("tool_input") or {}).get("command", "")
+        project_dir = os.environ.get("CLAUDE_PROJECT_DIR", "")
+
+    if not isinstance(command, str) or not command:
+        return allow()
 
     # gh を含まないコマンドは対象外。ここで抜けることで shlex の失敗が
     # 無関係なコマンドに波及しないようにする。
     if not GH_TOKEN_RE.search(command):
-        return 0
+        return allow()
 
     try:
         tokens = shlex.split(command, comments=True)
     except ValueError:
-        return block("gh を含むコマンドを解析できませんでした (クオートが閉じていない可能性があります)。")
+        return block(
+            "gh を含むコマンドを解析できませんでした (クオートが閉じていない可能性があります)。",
+            is_antigravity=is_antigravity,
+        )
 
-    project_writes, project_api_writes, project_error = load_project_allow()
+    project_writes, project_api_writes, project_error = load_project_allow(project_dir)
     allowed = READONLY | ALLOWED_WRITES | project_writes
 
     for args in gh_segments(tokens):
@@ -453,7 +486,7 @@ def main() -> int:
         if sub == "api":
             reason = check_api(args)
             if reason and not api_write_allowed(args, project_api_writes):
-                return block(reason, project_error)
+                return block(reason, project_error, is_antigravity=is_antigravity)
             continue
 
         if sub in READONLY_ANY_SUB:
@@ -469,9 +502,10 @@ def main() -> int:
         return block(
             f"`gh {shown}` は許可された操作として登録されていないためブロックされました。",
             project_error,
+            is_antigravity=is_antigravity,
         )
 
-    return 0
+    return allow()
 
 
 if __name__ == "__main__":

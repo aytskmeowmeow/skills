@@ -28,24 +28,46 @@ set -f # コマンドを単語に分けるとき、glob を展開させない
 
 input=$(cat)
 
+is_antigravity=0
+case "$input" in
+  *'"toolCall"'*|*'"hookEventName"'*) is_antigravity=1 ;;
+esac
+
+allow_and_exit() {
+  [ "$is_antigravity" -eq 1 ] && printf '{}\n'
+  exit 0
+}
+
 if ! command -v jq >/dev/null 2>&1; then
+  if [ "$is_antigravity" -eq 1 ]; then
+    printf '{"decision":"deny","reason":"acceptance-guard: jq が見つからないため判定できません。ユーザーに jq の導入を依頼してください。"}\n'
+    exit 0
+  fi
   echo "acceptance-guard: jq が見つからないため判定できません。ユーザーに jq の導入を依頼してください。" >&2
   exit 2
 fi
 
-tool=$(printf '%s' "$input" | jq -r '.tool_name // ""')
+if [ "$is_antigravity" -eq 1 ]; then
+  tool=$(printf '%s' "$input" | jq -r '.toolCall.name // ""')
+else
+  tool=$(printf '%s' "$input" | jq -r '.tool_name // ""')
+fi
 cwd=$(printf '%s' "$input" | jq -r '.cwd // ""')
 [ -n "$cwd" ] || cwd=${CLAUDE_PROJECT_DIR:-$PWD}
 
 deny() {
-  cat >&2 <<EOF
-acceptance-guard: $1
+  local msg
+  msg="acceptance-guard: $1
 
-acceptance.md と受け入れテスト(パスに "acceptance" を含むもの)は、実装エージェントには非公開です。
+acceptance.md と受け入れテスト(パスに \"acceptance\" を含むもの)は、実装エージェントには非公開です。
 - 仕様は design.md を読んでください。仕様に疑問があれば、仕様の言葉で疑問としてメインに返してください
 - 検索は src/ や apps/*/src などのソースのディレクトリに絞ってください
-- git の差分・履歴は "git diff -- src/" のように、ソースのパスを指定してください
-EOF
+- git の差分・履歴は \"git diff -- src/\" のように、ソースのパスを指定してください"
+  if [ "$is_antigravity" -eq 1 ]; then
+    jq -n --arg r "$msg" '{decision:"deny",reason:$r}'
+    exit 0
+  fi
+  printf '%s\n' "$msg" >&2
   exit 2
 }
 
@@ -67,8 +89,8 @@ subtree_has_acceptance() {
   dir=$(resolve "$1")
   [ -d "$dir" ] || return 1
   local hit
-  # .claude/hooks はこの hook 自身(acceptance-guard.sh)を含むため除く
-  hit=$(find "$dir" \( -name node_modules -o -name .git -o -name .turbo -o -name dist -o -name build -o -name .next -o -name .cloudflare -o -path '*/.claude/hooks' \) -prune \
+  # .claude/hooks と .agents/hooks はこの hook 自身(acceptance-guard.sh)を含むため除く
+  hit=$(find "$dir" \( -name node_modules -o -name .git -o -name .turbo -o -name dist -o -name build -o -name .next -o -name .cloudflare -o -path '*/.claude/hooks' -o -path '*/.agents/hooks' \) -prune \
     -o -ipath '*acceptance*' -print 2>/dev/null | head -n 1)
   [ -n "$hit" ]
 }
@@ -197,6 +219,10 @@ case "$tool" in
     path=$(printf '%s' "$input" | jq -r '.tool_input.notebook_path // ""')
     mentions_acceptance "$path" && deny "受け入れ要件・受け入れテストのファイルは扱えません($path)"
     ;;
+  read_file|edit_file|write_file|view_file|write_to_file|replace_file_content|multi_replace_file_content|view_file_outline|view_code_item)
+    path=$(printf '%s' "$input" | jq -r '.toolCall.args.Path // .toolCall.args.AbsolutePath // .toolCall.args.TargetFile // ""')
+    mentions_acceptance "$path" && deny "受け入れ要件・受け入れテストのファイルは扱えません($path)"
+    ;;
   Grep|Glob)
     path=$(printf '%s' "$input" | jq -r '.tool_input.path // ""')
     pattern=$(printf '%s' "$input" | jq -r '.tool_input.pattern // ""')
@@ -205,11 +231,25 @@ case "$tool" in
       deny "受け入れ要件・受け入れテストは検索できません"
     fi
     [ -n "$path" ] || path=$cwd
-    [ -f "$(resolve "$path")" ] && exit 0
+    [ -f "$(resolve "$path")" ] && allow_and_exit
     subtree_has_acceptance "$path" && deny "検索範囲($path)に受け入れテストが含まれます。範囲をソースのディレクトリに絞ってください"
     ;;
-  Bash)
-    cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // ""')
+  grep_search|find_by_name|list_dir)
+    path=$(printf '%s' "$input" | jq -r '.toolCall.args.SearchPath // .toolCall.args.SearchDirectory // .toolCall.args.DirectoryPath // ""')
+    pattern=$(printf '%s' "$input" | jq -r '.toolCall.args.Query // .toolCall.args.Pattern // ""')
+    if mentions_acceptance "$path$pattern"; then
+      deny "受け入れ要件・受け入れテストは検索できません"
+    fi
+    [ -n "$path" ] || path=$cwd
+    [ -f "$(resolve "$path")" ] && allow_and_exit
+    subtree_has_acceptance "$path" && deny "検索範囲($path)に受け入れテストが含まれます。範囲をソースのディレクトリに絞ってください"
+    ;;
+  Bash|run_command)
+    if [ "$is_antigravity" -eq 1 ]; then
+      cmd=$(printf '%s' "$input" | jq -r '.toolCall.args.CommandLine // .toolCall.args.command // ""')
+    else
+      cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // ""')
+    fi
     mentions_acceptance "$cmd" && deny "コマンドが受け入れ要件・受け入れテストに触れています"
     # パイプ・; ・&& ・|| ・改行でセグメントに分けて、それぞれを判定する
     # (macOS の sed は置換後の \n を改行にしないので、bash の置換で分ける)
@@ -227,4 +267,4 @@ EOF
     ;;
 esac
 
-exit 0
+allow_and_exit

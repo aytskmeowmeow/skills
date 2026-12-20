@@ -34,21 +34,35 @@
 # また判定はコマンド文字列の部分一致であり、許可パスが引数以外の位置に
 # 現れた場合も通してしまう。
 
-[ -n "${SBX_CLONE_SOURCE_ALLOWLIST:-}" ] || exit 0
-
 input=$(cat)
 
+is_antigravity=0
+case "$input" in
+  *'"toolCall"'*|*'"hookEventName"'*) is_antigravity=1 ;;
+esac
+
+allow_and_exit() {
+  [ "$is_antigravity" -eq 1 ] && printf '{}\n'
+  exit 0
+}
+
+[ -n "${SBX_CLONE_SOURCE_ALLOWLIST:-}" ] || allow_and_exit
+
 if command -v jq >/dev/null 2>&1; then
-  cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // ""')
+  if [ "$is_antigravity" -eq 1 ]; then
+    cmd=$(printf '%s' "$input" | jq -r '.toolCall.args.CommandLine // .toolCall.args.command // ""')
+  else
+    cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // ""')
+  fi
 else
   cmd=$input
 fi
 
-[ -z "$cmd" ] && exit 0
+[ -z "$cmd" ] && allow_and_exit
 
 # sbx の create 以外は対象外
-printf '%s' "$cmd" | grep -Eq '(^|[^[:alnum:]_./-])sbx([[:space:]]|$)' || exit 0
-printf '%s' "$cmd" | grep -Eq '(^|[[:space:]])create([[:space:]]|$)' || exit 0
+printf '%s' "$cmd" | grep -Eq '(^|[^[:alnum:]_./-])sbx([[:space:]]|$)' || allow_and_exit
+printf '%s' "$cmd" | grep -Eq '(^|[[:space:]])create([[:space:]]|$)' || allow_and_exit
 
 # clone 元が許可リストのいずれかなら通す。それ以外は誤検知側に倒して止める。
 saved_ifs=$IFS
@@ -58,13 +72,13 @@ for allowed in $SBX_CLONE_SOURCE_ALLOWLIST; do
   case "$cmd" in
   *"$allowed"*)
     IFS=$saved_ifs
-    exit 0
+    allow_and_exit
     ;;
   esac
 done
 IFS=$saved_ifs
 
-{
+msg=$(
   printf '%s\n' "サンドボックスへの持ち込み元が許可リストに含まれていません。"
   printf '%s\n' "業務リポジトリをそのまま clone 元にすると、gitignore された秘匿ファイルが箱に入ります。秘匿ファイルを構造的に持たないコピーを clone 元にしてください。"
   printf '\n%s\n' "許可されている clone 元:"
@@ -75,5 +89,16 @@ IFS=$saved_ifs
   IFS=$saved_ifs
   [ -n "${SBX_CLONE_SOURCE_HINT:-}" ] && printf '\n%s\n' "$SBX_CLONE_SOURCE_HINT"
   printf '\n%s\n' "注意: この hook はコマンド文字列だけを見ており、ファイルシステムを参照していません。許可パスが存在するかどうかは判定していません。"
-} >&2
+)
+
+if [ "$is_antigravity" -eq 1 ]; then
+  if command -v jq >/dev/null 2>&1; then
+    jq -n --arg r "$msg" '{decision:"deny",reason:$r}'
+  else
+    printf '{"decision":"deny","reason":"サンドボックスへの持ち込み元が許可リストに含まれていません。"}\n'
+  fi
+  exit 0
+fi
+
+printf '%s\n' "$msg" >&2
 exit 2

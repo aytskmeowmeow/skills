@@ -31,23 +31,40 @@ def main() -> int:
     except (json.JSONDecodeError, ValueError):
         return 0
 
-    command = data.get("tool_input", {}).get("command", "")
-    if not isinstance(command, str) or not command:
+    is_antigravity = "toolCall" in data or "hookEventName" in data
+
+    def allow() -> int:
+        if is_antigravity:
+            print("{}")
         return 0
+
+    if is_antigravity:
+        args = (data.get("toolCall") or {}).get("args") or {}
+        command = args.get("CommandLine") or args.get("command") or ""
+    else:
+        command = (data.get("tool_input") or {}).get("command", "")
+
+    if not isinstance(command, str) or not command:
+        return allow()
 
     # git と push を独立に検出する (1 本の正規表現だと -C 形を取り逃がす)
     if not GIT_TOKEN_RE.search(command) or not PUSH_TOKEN_RE.search(command):
-        return 0
+        return allow()
 
     if not (FORCE_FLAG_RE.search(command) or SHORT_FORCE_RE.search(command)):
-        return 0
+        return allow()
 
-    sys.stderr.write(
+    reason = (
         "force push は禁止です。リモートの履歴を巻き戻すため、push 済みのコミットや\n"
         "他の人の作業を消す可能性があります。\n"
         "やり直したい場合は履歴を書き換えず、新しいコミットを積んで対処してください。\n"
         "どうしても force push が必要な場合は依頼者に判断を仰いでください。\n"
     )
+    if is_antigravity:
+        print(json.dumps({"decision": "deny", "reason": reason.strip()}, ensure_ascii=False))
+        return 0
+
+    sys.stderr.write(reason)
     return 2
 
 if __name__ == "__main__":

@@ -48,6 +48,16 @@
 
 input=$(cat)
 
+is_antigravity=0
+case "$input" in
+  *'"toolCall"'*|*'"hookEventName"'*) is_antigravity=1 ;;
+esac
+
+allow_and_exit() {
+  [ "$is_antigravity" -eq 1 ] && printf '{}\n'
+  exit 0
+}
+
 # パス要素の先頭として現れる場合のみマッチさせる。
 # 直前に許可する文字: 行頭 / 空白 / クオート / = / / / : / ( / ; / & / <
 BOUNDARY='(^|[[:space:]"'"'"'=/:;&(<])'
@@ -118,32 +128,52 @@ detect_secret() {
 # 言い換えで通すことは迂回にあたるので、そこは明示的に禁じる。
 FALSE_POSITIVE_HINT="保護ファイルに触れる意図が無い場合(文書・メモ・コミットメッセージ・URL などにパス表記が含まれているだけ)は、表記を言い換えれば通ります。例: 「dotenv 系ファイル」「ドット env ファイル」「secrets ディレクトリ」。保護ファイルそのものを読む・操作する目的での言い換えは迂回にあたるので禁止です。"
 
+emit_deny() {
+  local msg=$1
+  if [ "$is_antigravity" -eq 1 ]; then
+    if command -v jq >/dev/null 2>&1; then
+      jq -n --arg r "$msg" '{decision:"deny",reason:$r}'
+    else
+      printf '{"decision":"deny","reason":"秘匿ファイル保護フックによりブロックされました。"}\n'
+    fi
+    exit 0
+  fi
+  printf '%s\n' "$msg" >&2
+  exit 2
+}
+
 deny() {
-  printf '%s\n\n%s\n%s\n%s\n\n%s\n' \
+  local msg
+  msg=$(printf '%s\n\n%s\n%s\n%s\n\n%s' \
     "$1" \
     "重要: この hook はツール入力の文字列だけを見ており、ファイルシステムを参照していません。対象ファイルが存在するかどうかは判定していません。" \
     "「ブロックされた＝ファイルが無い」と解釈しないこと。新規作成・再生成・セットアップのやり直しに進んではいけません。" \
     "存在確認や内容確認が必要な場合は、user 自身に実行を依頼してください。" \
-    "$FALSE_POSITIVE_HINT" >&2
-  exit 2
+    "$FALSE_POSITIVE_HINT")
+  emit_deny "$msg"
 }
 
 deny_content() {
-  printf '%s\n\n%s\n%s\n\n%s\n' \
+  local msg
+  msg=$(printf '%s\n\n%s\n%s\n\n%s' \
     "書き込もうとした内容に保護対象パスが含まれています。$1" \
     "保護ファイルを読むスクリプトを書き出して実行する経路を塞ぐため、書き込み内容も検査しています。この経路でガードレールを迂回してはいけません。" \
     "保護ファイルの確認が必要な場合は、user 自身に実行を依頼してください。" \
-    "$FALSE_POSITIVE_HINT" >&2
-  exit 2
+    "$FALSE_POSITIVE_HINT")
+  emit_deny "$msg"
 }
 
 # jq が無い環境では tool_input を取り出せないため、stdin 全体を検査して安全側に倒す
 if ! command -v jq >/dev/null 2>&1; then
   detect_secret "$input" && deny "$secret_reason"
-  exit 0
+  allow_and_exit
 fi
 
-tool=$(printf '%s' "$input" | jq -r '.tool_name // ""')
+if [ "$is_antigravity" -eq 1 ]; then
+  tool=$(printf '%s' "$input" | jq -r '.toolCall.name // ""')
+else
+  tool=$(printf '%s' "$input" | jq -r '.tool_name // ""')
+fi
 
 # この hook 自身のソース。content 検査の対象外にする。
 #
@@ -168,24 +198,41 @@ $1
 }
 
 # 書き込み系ツールの「書き込む内容」を集める。
-# old_string は既存ファイルの内容であり、無関係な箇所の編集で巻き込まれるため対象外。
+# old_string / Target は既存ファイルの内容であり、無関係な箇所の編集で巻き込まれるため対象外。
 written_content() {
-  printf '%s' "$input" | jq -r '
-    [ .tool_input.content?
-    , .tool_input.new_string?
-    , .tool_input.new_source?
-    , (.tool_input.edits[]?.new_string)?
-    ] | map(select(type == "string")) | join("\n")
-  '
+  if [ "$is_antigravity" -eq 1 ]; then
+    printf '%s' "$input" | jq -r '
+      [ .toolCall.args.Content?
+      , .toolCall.args.Replacement?
+      , (.toolCall.args.Edits[]?.Replacement)?
+      , .toolCall.args.CodeContent?
+      , .toolCall.args.ReplacementContent?
+      , (.toolCall.args.ReplacementChunks[]?.ReplacementContent)?
+      , .toolCall.args.Script?
+      ] | map(select(type == "string")) | join("\n")
+    '
+  else
+    printf '%s' "$input" | jq -r '
+      [ .tool_input.content?
+      , .tool_input.new_string?
+      , .tool_input.new_source?
+      , (.tool_input.edits[]?.new_string)?
+      ] | map(select(type == "string")) | join("\n")
+    '
+  fi
 }
 
 case "$tool" in
-  Bash)
+  Bash|run_command)
     # v2 の中核。コマンド文字列に保護パスが現れたら、コマンド名を問わず deny する。
     # v1 のような READERS 列挙・セグメント分割・git サブコマンドの別枠判定は行わない。
     # 列挙を持たないので、列挙漏れによるすり抜けが構造的に発生しない。
-    cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // ""')
-    [ -z "$cmd" ] && exit 0
+    if [ "$is_antigravity" -eq 1 ]; then
+      cmd=$(printf '%s' "$input" | jq -r '.toolCall.args.CommandLine // .toolCall.args.command // ""')
+    else
+      cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // ""')
+    fi
+    [ -z "$cmd" ] && allow_and_exit
     detect_secret "$cmd" && deny "$secret_reason"
     ;;
 
@@ -203,6 +250,31 @@ case "$tool" in
     target=$(printf '%s' "$input" | jq -r '.tool_input.path // ""')
     detect_secret "$target" && deny "$secret_reason"
     ;;
+  read_file | view_file | view_file_outline | view_code_item)
+    target=$(printf '%s' "$input" | jq -r '.toolCall.args.Path // .toolCall.args.AbsolutePath // ""')
+    detect_secret "$target" && deny "$secret_reason"
+    ;;
+  write_file | edit_file | write_to_file | replace_file_content | multi_replace_file_content)
+    target=$(printf '%s' "$input" | jq -r '.toolCall.args.Path // .toolCall.args.TargetFile // ""')
+    detect_secret "$target" && deny "$secret_reason"
+    is_self "$target" || { detect_secret "$(written_content)" && deny_content "$secret_reason"; }
+    ;;
+  grep_search | find_by_name | list_dir)
+    target=$(printf '%s' "$input" | jq -r '
+      [ .toolCall.args.SearchPath?
+      , .toolCall.args.SearchDirectory?
+      , .toolCall.args.DirectoryPath?
+      , .toolCall.args.Query?
+      , .toolCall.args.Pattern?
+      ] | map(select(type == "string")) | join("\n")
+    ')
+    detect_secret "$target" && deny "$secret_reason"
+    ;;
+  run_workflow)
+    target=$(printf '%s' "$input" | jq -r '.toolCall.args.ScriptPath // ""')
+    detect_secret "$target" && deny "$secret_reason"
+    detect_secret "$(written_content)" && deny_content "$secret_reason"
+    ;;
 esac
 
-exit 0
+allow_and_exit

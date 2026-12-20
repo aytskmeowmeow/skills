@@ -27,16 +27,34 @@
 
 input=$(cat)
 
+is_antigravity=0
+case "$input" in
+  *'"toolCall"'*|*'"hookEventName"'*) is_antigravity=1 ;;
+esac
+
+allow_and_exit() {
+  [ "$is_antigravity" -eq 1 ] && printf '{}\n'
+  exit 0
+}
+
 TARGET='gh-write-allow.json'
 
 deny() {
-  cat >&2 <<EOT
-gh-allowlist-guard: $1
+  local msg
+  msg="gh-allowlist-guard: $1
 
-.claude/gh-write-allow.json は、GitHub への書き込み操作を許可するリストです。どの操作を許可するかは user の判断事項なので、エージェントは書き換えられません。
+.claude/gh-write-allow.json (.agents/gh-write-allow.json) は、GitHub への書き込み操作を許可するリストです。どの操作を許可するかは user の判断事項なので、エージェントは書き換えられません。
 許可の追加・変更が必要な場合は、必要な操作とその理由を user に伝え、user 自身に編集を依頼してください。
-読み取り(cat / Read など)は止めていません。
-EOT
+読み取り(cat / Read / read_file など)は止めていません。"
+  if [ "$is_antigravity" -eq 1 ]; then
+    if command -v jq >/dev/null 2>&1; then
+      jq -n --arg r "$msg" '{decision:"deny",reason:$r}'
+    else
+      printf '{"decision":"deny","reason":"gh-allowlist-guard: 許可リストへの書き込みを止めました。"}\n'
+    fi
+    exit 0
+  fi
+  printf '%s\n' "$msg" >&2
   exit 2
 }
 
@@ -46,10 +64,14 @@ lower() {
 
 if ! command -v jq >/dev/null 2>&1; then
   lower "$input" | grep -q "$TARGET" && deny "jq が無いため判定できません。安全側に倒して止めました。"
-  exit 0
+  allow_and_exit
 fi
 
-tool=$(printf '%s' "$input" | jq -r '.tool_name // ""')
+if [ "$is_antigravity" -eq 1 ]; then
+  tool=$(printf '%s' "$input" | jq -r '.toolCall.name // ""')
+else
+  tool=$(printf '%s' "$input" | jq -r '.tool_name // ""')
+fi
 
 case "$tool" in
   Write|Edit|MultiEdit)
@@ -64,11 +86,21 @@ case "$tool" in
       *"$TARGET") deny "許可リストへの書き込みを止めました($path)" ;;
     esac
     ;;
-  Bash)
-    cmd=$(lower "$(printf '%s' "$input" | jq -r '.tool_input.command // ""')")
+  write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content)
+    path=$(lower "$(printf '%s' "$input" | jq -r '.toolCall.args.Path // .toolCall.args.TargetFile // ""')")
+    case "$path" in
+      *"$TARGET") deny "許可リストへの書き込みを止めました($path)" ;;
+    esac
+    ;;
+  Bash|run_command)
+    if [ "$is_antigravity" -eq 1 ]; then
+      cmd=$(lower "$(printf '%s' "$input" | jq -r '.toolCall.args.CommandLine // .toolCall.args.command // ""')")
+    else
+      cmd=$(lower "$(printf '%s' "$input" | jq -r '.tool_input.command // ""')")
+    fi
     case "$cmd" in
       *"$TARGET"*) ;;
-      *) exit 0 ;;
+      *) allow_and_exit ;;
     esac
     T='[^[:space:]|;&]*gh-write-allow\.json'
     # 書き込み先が対象ファイルになるもの
@@ -82,4 +114,4 @@ case "$tool" in
     ;;
 esac
 
-exit 0
+allow_and_exit

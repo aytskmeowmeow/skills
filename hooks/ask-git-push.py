@@ -29,21 +29,38 @@ def main() -> int:
         # 入力が読めない場合は確認を挟まない (hook 起因で作業を止めない)
         return 0
 
-    command = data.get("tool_input", {}).get("command", "")
-    if not isinstance(command, str) or not command:
+    is_antigravity = "toolCall" in data or "hookEventName" in data
+
+    def allow() -> int:
+        if is_antigravity:
+            print("{}")
         return 0
 
+    if is_antigravity:
+        args = (data.get("toolCall") or {}).get("args") or {}
+        command = args.get("CommandLine") or args.get("command") or ""
+    else:
+        command = (data.get("tool_input") or {}).get("command", "")
+
+    if not isinstance(command, str) or not command:
+        return allow()
+
     if not GIT_TOKEN_RE.search(command) or not PUSH_TOKEN_RE.search(command):
+        return allow()
+
+    reason = (
+        "git push はリモートを書き換えるため確認します。"
+        "push 先のブランチと、積まれているコミットが意図どおりか確かめてください。"
+    )
+    if is_antigravity:
+        print(json.dumps({"decision": "force_ask", "reason": reason}, ensure_ascii=False))
         return 0
 
     output = {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": "ask",
-            "permissionDecisionReason": (
-                "git push はリモートを書き換えるため確認します。"
-                "push 先のブランチと、積まれているコミットが意図どおりか確かめてください。"
-            ),
+            "permissionDecisionReason": reason,
         }
     }
     print(json.dumps(output))

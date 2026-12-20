@@ -20,28 +20,55 @@
 
 input=$(cat)
 
-command -v jq >/dev/null 2>&1 || exit 0
-
-tool=$(printf '%s' "$input" | jq -r '.tool_name // ""')
-[ "$tool" = "Skill" ] || exit 0
-
-skill=$(printf '%s' "$input" | jq -r '.tool_input.skill // ""')
-# プロジェクトが commit-workflow を別名でコピーして改修する場合(例: kn-commit-workflow)も
-# 同じゲートを通れるよう、末尾一致で判定する (2026-11-13)。
-case "$skill" in
-  commit-workflow|*:commit-workflow|*-commit-workflow) ;;
-  *) exit 0 ;;
+is_antigravity=0
+case "$input" in
+  *'"toolCall"'*|*'"hookEventName"'*) is_antigravity=1 ;;
 esac
 
-session_id=$(printf '%s' "$input" | jq -r '.session_id // ""')
-[ -n "$session_id" ] || exit 0
+done_ok() {
+  [ "$is_antigravity" -eq 1 ] && printf '{}\n'
+  exit 0
+}
+
+command -v jq >/dev/null 2>&1 || done_ok
+
+if [ "$is_antigravity" -eq 1 ]; then
+  tool=$(printf '%s' "$input" | jq -r '.toolCall.name // ""')
+  case "$tool" in
+    read_file|view_file) ;;
+    *) done_ok ;;
+  esac
+
+  path=$(printf '%s' "$input" | jq -r '.toolCall.args.Path // .toolCall.args.AbsolutePath // ""')
+  case "$path" in
+    */commit-workflow/SKILL.md|*/commit-workflow/references/rules.md|*-commit-workflow/SKILL.md|*-commit-workflow/references/rules.md) ;;
+    *) done_ok ;;
+  esac
+
+  session_id=$(printf '%s' "$input" | jq -r '.conversationId // ""')
+else
+  tool=$(printf '%s' "$input" | jq -r '.tool_name // ""')
+  [ "$tool" = "Skill" ] || done_ok
+
+  skill=$(printf '%s' "$input" | jq -r '.tool_input.skill // ""')
+  # プロジェクトが commit-workflow を別名でコピーして改修する場合(例: kn-commit-workflow)も
+  # 同じゲートを通れるよう、末尾一致で判定する (2026-11-13)。
+  case "$skill" in
+    commit-workflow|*:commit-workflow|*-commit-workflow) ;;
+    *) done_ok ;;
+  esac
+
+  session_id=$(printf '%s' "$input" | jq -r '.session_id // ""')
+fi
+
+[ -n "$session_id" ] || done_ok
 
 # session_id にパス区切りが混ざる想定は無いが、念のため基底名だけを使う
 session_id=$(basename "$session_id")
-[ -n "$session_id" ] || exit 0
+[ -n "$session_id" ] || done_ok
 
 flag_dir="/tmp/claude-commit-workflow-flags"
-mkdir -p "$flag_dir" 2>/dev/null || exit 0
-touch "${flag_dir}/${session_id}" 2>/dev/null || exit 0
+mkdir -p "$flag_dir" 2>/dev/null || done_ok
+touch "${flag_dir}/${session_id}" 2>/dev/null || done_ok
 
-exit 0
+done_ok

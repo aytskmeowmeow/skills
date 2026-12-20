@@ -26,23 +26,42 @@
 
 input=$(cat)
 
+is_antigravity=0
+case "$input" in
+  *'"toolCall"'*|*'"hookEventName"'*) is_antigravity=1 ;;
+esac
+
+allow_and_exit() {
+  [ "$is_antigravity" -eq 1 ] && printf '{}\n'
+  exit 0
+}
+
 cmd=""
 session_id=""
 if command -v jq >/dev/null 2>&1; then
-  cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // ""')
-  session_id=$(printf '%s' "$input" | jq -r '.session_id // ""')
+  if [ "$is_antigravity" -eq 1 ]; then
+    cmd=$(printf '%s' "$input" | jq -r '.toolCall.args.CommandLine // .toolCall.args.command // ""')
+    session_id=$(printf '%s' "$input" | jq -r '.conversationId // ""')
+  else
+    cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // ""')
+    session_id=$(printf '%s' "$input" | jq -r '.session_id // ""')
+  fi
 else
   cmd=$input
 fi
 
 case "$cmd" in
   *"git commit"*) ;;
-  *) exit 0 ;;
+  *) allow_and_exit ;;
 esac
 
 reminder='⚠️ commit-workflow スキルの規約を確認してからコミットすること:\n1. 意味単位ごとに分割（1コミット=1意味単位 / `git add -A`・`git add .` 禁止、ファイルを明示して add）\n2. メッセージ = 英語の1行サマリ + 空行 + 日本語本文\n3. コミッターは依頼者本人のみ（user.name / user.email を変更しない）\n判断に迷う分割は勝手にまとめず確認を仰ぐ。詳細は commit-workflow スキルを参照。'
 
 emit_reminder() {
+  if [ "$is_antigravity" -eq 1 ]; then
+    printf '{}\n'
+    exit 0
+  fi
   printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"%s"}}\n' "$reminder"
   exit 0
 }
@@ -57,6 +76,23 @@ flag_file="/tmp/claude-commit-workflow-flags/$(basename "$session_id")"
 
 if [ -f "$flag_file" ]; then
   emit_reminder
+fi
+
+if [ "$is_antigravity" -eq 1 ]; then
+  reason="commit-workflow スキルを読まないまま git commit を実行しようとしています。
+
+read_file ツールで commit-workflow スキルの SKILL.md（および references/rules.md）を読んでから、改めて git commit を実行してください。
+プロジェクトに別名の改修版（例: kn-commit-workflow など、名前が -commit-workflow で終わるスキル）がある場合は、グローバル版ではなくそちらを読んでください。
+スキルを読むと PostToolUse hook がセッションフラグを立てるため、以降このセッション中は再読込不要です。
+
+フラグを手動で作成してこのゲートを回避してはいけません。ゲートの目的はコミット規約を実際に読ませることであり、
+フラグはその結果を記録しているに過ぎません。"
+  if command -v jq >/dev/null 2>&1; then
+    jq -n --arg r "$reason" '{decision:"deny",reason:$r}'
+  else
+    printf '{"decision":"deny","reason":"commit-workflow スキルの SKILL.md を read_file で読んでから git commit を実行してください。"}\n'
+  fi
+  exit 0
 fi
 
 cat >&2 <<'REASON'

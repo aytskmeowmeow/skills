@@ -48,7 +48,7 @@ problems=0
 # 返り値(echo): "project" / "skills-repo" / ""
 repo_layout() {
   local root=$1
-  if [ -f "$root/.claude/skills/dev-workflow/SKILL.md" ]; then
+  if [ -f "$root/.claude/skills/dev-workflow/SKILL.md" ] || [ -f "$root/.agents/skills/dev-workflow/SKILL.md" ]; then
     printf 'project'
   elif [ -f "$root/dev-workflow/SKILL.md" ]; then
     printf 'skills-repo'
@@ -67,18 +67,30 @@ build_specs() {
   layout=$(repo_layout "$root")
   if [ "$layout" = "skills-repo" ]; then
     def_spec=(':(glob)dev-workflow/**/*.md' ':(glob)task-docs/**/*.md' ':(glob)code-review/**/*.md' ':(glob)commit-workflow/**/*.md' ':!commit-workflow/workspace')
-    spec=(dev-workflow task-docs code-review commit-workflow agents hooks scripts CLAUDE.md ':!commit-workflow/workspace' ':!commit-workflow/evals' ':!*.skill')
+    spec=(dev-workflow task-docs code-review commit-workflow agents hooks scripts CLAUDE.md)
+    [ -f "$root/AGENTS.md" ] && spec+=(AGENTS.md)
+    spec+=(':!commit-workflow/workspace' ':!commit-workflow/evals' ':!*.skill')
   else
-    def_spec=(':(glob).claude/**/*.md')
-    spec=(.claude CLAUDE.md docs ':!docs/issues')
-    set +f
-    for d in "$root"/docs/*/; do
-      [ -f "${d}design.md" ] || continue
-      name=${d%/}
-      name=${name##*/}
-      spec+=(":!docs/$name")
-    done
-    set -f
+    def_spec=()
+    [ -d "$root/.claude" ] && def_spec+=(':(glob).claude/**/*.md')
+    [ -d "$root/.agents" ] && def_spec+=(':(glob).agents/**/*.md')
+    spec=()
+    [ -d "$root/.claude" ] && spec+=(.claude)
+    [ -d "$root/.agents" ] && spec+=(.agents)
+    [ -f "$root/CLAUDE.md" ] && spec+=(CLAUDE.md)
+    [ -f "$root/AGENTS.md" ] && spec+=(AGENTS.md)
+    [ -f "$root/GEMINI.md" ] && spec+=(GEMINI.md)
+    if [ -d "$root/docs" ]; then
+      spec+=(docs ':!docs/issues')
+      set +f
+      for d in "$root"/docs/*/; do
+        [ -f "${d}design.md" ] || continue
+        name=${d%/}
+        name=${name##*/}
+        spec+=(":!docs/$name")
+      done
+      set -f
+    fi
   fi
 }
 
@@ -216,13 +228,42 @@ fi
 
 input=$(cat)
 
+is_antigravity=0
+case "$input" in
+  *'"toolCall"'*|*'"hookEventName"'*) is_antigravity=1 ;;
+esac
+
+allow_and_exit() {
+  [ "$is_antigravity" -eq 1 ] && printf '{}\n'
+  exit 0
+}
+
+deny_pre_tool() {
+  local msg=$1
+  if [ "$is_antigravity" -eq 1 ]; then
+    jq -n --arg r "$msg" '{decision:"deny",reason:$r}'
+    exit 0
+  fi
+  printf '%s\n' "$msg" >&2
+  exit 2
+}
+
 if ! command -v jq >/dev/null 2>&1; then
-  printf '%s\n' '{"systemMessage": "heading-id-check: jq が見つからないため、見出しの ID の参照を調べられませんでした(編集もコマンドも止めていません)。jq を入れてください。"}'
+  if [ "$is_antigravity" -eq 1 ]; then
+    printf '{}\n'
+  else
+    printf '%s\n' '{"systemMessage": "heading-id-check: jq が見つからないため、見出しの ID の参照を調べられませんでした(編集もコマンドも止めていません)。jq を入れてください。"}'
+  fi
   exit 0
 fi
 
-event=$(printf '%s' "$input" | jq -r '.hook_event_name // ""')
-tool=$(printf '%s' "$input" | jq -r '.tool_name // ""')
+if [ "$is_antigravity" -eq 1 ]; then
+  event=$(printf '%s' "$input" | jq -r '.hookEventName // ""')
+  tool=$(printf '%s' "$input" | jq -r '.toolCall.name // ""')
+else
+  event=$(printf '%s' "$input" | jq -r '.hook_event_name // ""')
+  tool=$(printf '%s' "$input" | jq -r '.tool_name // ""')
+fi
 cwd=$(printf '%s' "$input" | jq -r '.cwd // ""')
 [ -n "$cwd" ] || cwd=${CLAUDE_PROJECT_DIR:-$PWD}
 
@@ -233,12 +274,12 @@ in_range() {
   if [ "$layout" = "skills-repo" ]; then
     case "$rel" in
       commit-workflow/workspace/* | commit-workflow/evals/*) return 1 ;;
-      CLAUDE.md | dev-workflow/* | task-docs/* | code-review/* | commit-workflow/* | agents/* | hooks/* | scripts/*) return 0 ;;
+      CLAUDE.md | AGENTS.md | dev-workflow/* | task-docs/* | code-review/* | commit-workflow/* | agents/* | hooks/* | scripts/*) return 0 ;;
     esac
     return 1
   fi
   case "$rel" in
-    CLAUDE.md | .claude/*) return 0 ;;
+    CLAUDE.md | AGENTS.md | GEMINI.md | .claude/* | .agents/*) return 0 ;;
     docs/issues/*) return 1 ;;
     docs/*/*)
       d=${rel#docs/}
@@ -252,23 +293,39 @@ in_range() {
 }
 
 if [ "$event" = "PostToolUse" ]; then
-  file=$(printf '%s' "$input" | jq -r '.tool_input.file_path // ""')
-  [ -n "$file" ] || exit 0
+  if [ "$is_antigravity" -eq 1 ]; then
+    file=$(printf '%s' "$input" | jq -r '.toolCall.args.Path // .toolCall.args.TargetFile // ""')
+  else
+    file=$(printf '%s' "$input" | jq -r '.tool_input.file_path // ""')
+  fi
+  [ -n "$file" ] || allow_and_exit
   case "$file" in /*) ;; *) file="$cwd/$file" ;; esac
-  root=$(git -C "${file%/*}" rev-parse --show-toplevel 2>/dev/null) || exit 0
-  [ -n "$root" ] || exit 0
-  has_rules "$root" || exit 0
+  root=$(git -C "${file%/*}" rev-parse --show-toplevel 2>/dev/null) || allow_and_exit
+  [ -n "$root" ] || allow_and_exit
+  has_rules "$root" || allow_and_exit
   rel=${file#"$root"/}
-  [ "$rel" != "$file" ] || exit 0
-  in_range "$root" "$rel" || exit 0
-  run_check "$root" untracked && exit 0
-  print_report "編集は反映されています。複数のファイルにまたがる変更(ID を変えて参照を順に直すなど)の途中なら、そのまま残りを直してください。" >&2
+  [ "$rel" != "$file" ] || allow_and_exit
+  in_range "$root" "$rel" || allow_and_exit
+  run_check "$root" untracked && allow_and_exit
+  msg=$(print_report "編集は反映されています。複数のファイルにまたがる変更(ID を変えて参照を順に直すなど)の途中なら、そのまま残りを直してください。")
+  if [ "$is_antigravity" -eq 1 ]; then
+    jq -n --arg r "$msg" '{overwriteResult:$r}'
+    exit 0
+  fi
+  printf '%s\n' "$msg" >&2
   exit 2
 fi
 
-[ "$event" = "PreToolUse" ] || exit 0
-[ "$tool" = "Bash" ] || exit 0
-cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // ""')
+[ "$event" = "PreToolUse" ] || allow_and_exit
+case "$tool" in
+  Bash | run_command) ;;
+  *) allow_and_exit ;;
+esac
+if [ "$is_antigravity" -eq 1 ]; then
+  cmd=$(printf '%s' "$input" | jq -r '.toolCall.args.CommandLine // .toolCall.args.command // ""')
+else
+  cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // ""')
+fi
 
 # 区切った単位が git commit なら 0 を返し、commit_dir(-C の行き先)と commit_args(commit の後の語)を入れる
 is_commit_unit() {
@@ -446,7 +503,7 @@ EOF
 }
 
 # commit の語が無ければ分けない(長い 1 行の文字単位の処理は bash 3.2 で遅い)
-case "$cmd" in *commit*) ;; *) exit 0 ;; esac
+case "$cmd" in *commit*) ;; *) allow_and_exit ;; esac
 
 split_units
 
@@ -464,7 +521,7 @@ while [ "$idx" -lt "${#units[@]}" ]; do
   fi
   idx=$((idx + 1))
 done
-[ "$k" -ge 0 ] || exit 0
+[ "$k" -ge 0 ] || allow_and_exit
 
 # コミットより前の単位に cd があると、行き先のリポジトリが分からない
 cd_before=0
@@ -478,21 +535,18 @@ done
 
 # 行き先が分かるときは、dev-workflow のスキルを持たないリポジトリなら止めない
 if [ "$cd_before" -eq 0 ]; then
-  root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
-  [ -n "$root" ] || exit 0
-  has_rules "$root" || exit 0
+  root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || allow_and_exit
+  [ -n "$root" ] || allow_and_exit
+  has_rules "$root" || allow_and_exit
 fi
 
 # コミットより前に他のコマンドがあれば止める。後ろのコマンドはコミットの後に動くので問わない。
 # ただし後ろにもう 1 つ git commit があれば、その内容は調べられないので止める
 if [ "$k" -gt 0 ] || [ "$commits" -gt 1 ]; then
-  cat >&2 <<'EOF'
-heading-id-check: git commit の前に他のコマンドがつながっている(または git commit が 2 つある)ので、コミットを止めました。
+  deny_pre_tool "heading-id-check: git commit の前に他のコマンドがつながっている(または git commit が 2 つある)ので、コミットを止めました。
 なぜ: この hook はコマンドの実行の前に 1 回だけ動くので、前のコマンド(git add・cd など)がステージや作業ツリーを変えた後の内容を、見出しの ID の参照が壊れていないか調べられません。
-直し方: 前のコマンドは先に別の Bash で実行し、git commit は単独で実行してください(メッセージは一時ファイル + git commit -F で渡す)。
-規約: dev-workflow の [dev-heading-ids](dev-workflow/references/common.md)
-EOF
-  exit 2
+直し方: 前のコマンドは先に別のコマンド呼び出しで実行し、git commit は単独で実行してください(メッセージは一時ファイル + git commit -F で渡す)。
+規約: dev-workflow の [dev-heading-ids](dev-workflow/references/common.md)"
 fi
 
 # -a / --all を探す。値を取るオプションの直後の 1 語は飛ばす
@@ -525,11 +579,10 @@ for w in "${args[@]}"; do
   esac
 done
 
-run_check "$root" "$mode" && exit 0
+run_check "$root" "$mode" && allow_and_exit
 if [ "$mode" = "tracked" ]; then
   what="-a のため、追跡中のファイルの作業ツリーを調べました"
 else
   what="ステージした内容を調べました"
 fi
-print_report "コミットを止めました($what)。直してステージしてから、もう一度コミットしてください。" >&2
-exit 2
+deny_pre_tool "$(print_report "コミットを止めました($what)。直してステージしてから、もう一度コミットしてください。")"
