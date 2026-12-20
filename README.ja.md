@@ -19,6 +19,7 @@
 | [`neverthrow-setup`](./neverthrow-setup/SKILL.md) | TypeScript プロジェクトへの `neverthrow` 導入を一括サポート: パッケージインストール・`AppError` 判別共用体・`AppResult` 型エイリアス・`fromXxx` ヘルパー・ESLint 設定 |
 | [`neverthrow-coding-rules`](./neverthrow-coding-rules/SKILL.md) | `neverthrow` のコーディング規約を強制する — 生の `throw`・ロジックエラーへの `try/catch`・アンラップされた `Result` 値を禁止する |
 | [`ai-friendly-lint-rules`](./ai-friendly-lint-rules/SKILL.md) | カスタム lint ルール（ESLint / oxlint / Biome / Ruff / Clippy 等、ツール非依存）を AI 向けに設計する規約 — エラーメッセージの 4 要素、例外パスの 3 段階、分類 A〜E に基づく「lint 化 vs skill に残す」判断、autofix の付け方を統一する |
+| [`agent-collab`](./agent-collab/SKILL.md) | Claude Code と Antigravity のどちらを呼び出した側であっても双方向に協業するためのスキル — `scripts/peer.sh` による CLI 相互呼び出し（ホスト自動判別・読み取り専用/編集/yolo モード・再帰防止・会話継続）、`dev-workflow` 非侵襲併用のクロスレビュー／クロス実装ガイド、同一タスクのセッション横断引き継ぎプロトコルを提供する |
 
 > 旧ワークフロー系スキル（`subagent-orchestration` / `design-impl-docs` / `implement-review-loop` / `code-review-agent`）は [`archive/`](./archive/) に移動しました。
 

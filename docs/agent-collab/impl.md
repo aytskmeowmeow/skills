@@ -4,13 +4,13 @@
 
 | 項目 | 状態 | 確認した事実 |
 |---|---|---|
-| `agent-collab/SKILL.md` 作成（薄い entry point・TRIGGER/SKIP・実行手順） | 未着手 | — |
-| `agent-collab/references/rules.md` 作成（全体規約・ホスト判別・権限モード・再帰防止・秘匿値・勝手な commit/push 禁止・サンドボックス注意） | 未着手 | — |
-| `agent-collab/references/dev-workflow-collab.md` 作成（`dev-workflow` 非侵襲併用・クロスレビュー / クロス実装ガイド） | 未着手 | — |
-| `agent-collab/references/handoff.md` 作成（CC ↔ AGY 間の同一タスク引き継ぎプロトコル） | 未着手 | — |
-| `agent-collab/scripts/peer.sh` 作成（bash 3.2 互換 CLI ラッパー + 実行権限付与） | 未着手 | — |
-| `README.md` / `README.ja.md` のスキル一覧表へ 1 行ずつ追記 | 未着手 | — |
-| 検証実施（構文チェック・`--dry-run` 網羅テスト・見出し ID 整合チェック） | 未着手 | — |
+| `agent-collab/SKILL.md` 作成（薄い entry point・TRIGGER/SKIP・実行手順） | 完了 | 35 行の薄い entry point として作成済み |
+| `agent-collab/references/rules.md` 作成（全体規約・ホスト判別・権限モード・再帰防止・秘匿値・勝手な commit/push 禁止・サンドボックス注意） | 完了 | `design.md` FR-1〜FR-4 / NFR-4 の規約を記載済み |
+| `agent-collab/references/dev-workflow-collab.md` 作成（`dev-workflow` 非侵襲併用・クロスレビュー / クロス実装ガイド） | 完了 | クロス `doc-reviewer` / `code-reviewer` / `implementer` 手順と受け入れ要件隔離注意を記載済み |
+| `agent-collab/references/handoff.md` 作成（CC ↔ AGY 間の同一タスク引き継ぎプロトコル） | 完了 | 引き継ぎ元/先チェックリスト・`.claude/` vs `.agents/` 吸収・`sandbox.sh` 継続手順を記載済み |
+| `agent-collab/scripts/peer.sh` 作成（bash 3.2 互換 CLI ラッパー + 実行権限付与） | 完了 | `/bin/bash -n` 通過・`test -x` 通過・UTF-8 可読なシングルクォート出力対応 |
+| `README.md` / `README.ja.md` のスキル一覧表へ 1 行ずつ追記 | 完了 | 英語版・日本語版ともに 1 行追記済み（既存ワークフロー・hooks・agents・scripts は非改変） |
+| 検証実施（構文チェック・`--dry-run` / スタブ網羅テスト・見出し ID 整合チェック） | 完了 | `test-peer.sh` 79/79 PASS（全 9 環境変数 unset・8 進数先頭ゼロ拒否・空文字オプション拒否・`CDPATH`/ハイフンおよび `-` 単文字ファイル名・相対 `PATH` + `--cwd` 時の終了コード `4` 含む）、`heading-id-check.sh --check` 問題なし、参照見出し ID 9 種すべて実在確認、`git status` で変更対象限定を確認 |
 
 ## 構成
 
@@ -39,8 +39,8 @@
    - `--hide-acceptance` 指定時はプロンプト先頭に受け入れ要件非閲覧の厳守ブロックを連結する。先頭が `-` で始まるプロンプトはオプション誤認を避けるため先頭に半角スペースを 1 文字補う。
    - オプション配列では `--disallowedTools "Edit,Write,MultiEdit,NotebookEdit"` 等を `-p "$prompt"` より前に配置し、可変長引数パーサーがプロンプトを誤消費しないようにする（`design.md` のマッピング表と一致）。
 3. **子プロセス環境変数のクリーンアップ**:
-   - 子プロセス実行時は `AGENT_COLLAB_DEPTH=$((current_depth + 1))` と `AGENT_COLLAB_ORIGIN="$host"`（判別不能かつ `--peer` 明示時は `unknown`）を設定し、`AGENT_COLLAB_HOST` は unset する（`--max-depth` を 2 以上に緩和した場合でも子のホスト自動判別を誤らせないため）。
-   - `claude` 呼び出し時は `CLAUDECODE` / `CLAUDE_CODE_ENTRYPOINT` を unset してネスト起動エラーや親セッション干渉を防ぐ。
+   - 子プロセス実行時は `AGENT_COLLAB_DEPTH=$((current_depth + 1))` と `AGENT_COLLAB_ORIGIN="$host"`（判別不能かつ `--peer` 明示時は `unknown`）を設定する。
+   - 親ホスト由来の環境変数によるネスト誤判別（`--max-depth` を 2 以上に緩和した場合を含む）や `--cwd` 指定時の別リポジトリ干渉を防ぐため、`claude` / `agy` いずれの呼び出し時も `AGENT_COLLAB_HOST`・`CLAUDECODE`・`CLAUDE_CODE_ENTRYPOINT`・`CLAUDE_PROJECT_DIR`・`ANTIGRAVITY_AGENT`・`ANTIGRAVITY_CLI`・`ANTIGRAVITY_CONVERSATION_ID`・`AGY_SESSION_ID`・`GEMINI_CLI` をすべて unset して起動する。
 4. **macOS bash 3.2 互換と安全設計**:
    - `set -euo pipefail` を使いつつ、bash 3.2 で空配列展開が unbound variable にならないよう `${arr[@]+"${arr[@]}"}` 構文を使用する。連想配列は使わない。
    - `--continue` と `--resume` の同時指定、`--max-depth` の非正整数、存在しない `--cwd` / `--prompt-file` は実行前に終了コード `2` で拒否する。
@@ -60,7 +60,7 @@
    - モード変換: `--mode` 省略時に `readonly` になること、および `readonly` / `edit` / `yolo` それぞれで `claude` / `agy` のコマンド列と配置順が `design.md` のマッピング表と一致すること
    - プロンプト入力経路: `--prompt` / `--prompt-file`（`--cwd` 同時指定時に呼び出し元基準の相対パスで読めること含む）/ stdin パイプ、先頭 `-` プロンプトの安全処理、`--hide-acceptance` の自動ヘッダ付与
    - セッション継続・オプション透過: `--continue`、`--resume <id>`、`--model`、`--agent`、`--output-format`、`--cwd`、および `agy` 時の `--effort` / `--timeout` 透過
-   - 子プロセス環境変数の実検証: 一時ディレクトリに `claude` / `agy` スタブスクリプトを配置して `PATH` 先頭に通し、子プロセスへ `AGENT_COLLAB_DEPTH`（次深さ）と `AGENT_COLLAB_ORIGIN` が渡ること、`AGENT_COLLAB_HOST` が unset されること、`claude` 呼び出し時に `CLAUDECODE` / `CLAUDE_CODE_ENTRYPOINT` が unset されることを確認すること
+   - 子プロセス環境変数の実検証: 一時ディレクトリに `claude` / `agy` スタブスクリプトを配置して `PATH` 先頭に通し、子プロセスへ `AGENT_COLLAB_DEPTH`（次深さ）と `AGENT_COLLAB_ORIGIN` が渡ること、および `claude` / `agy` いずれの呼び出しでも親由来の判別・セッション干渉用環境変数 9 種（`AGENT_COLLAB_HOST` / `CLAUDECODE` / `CLAUDE_CODE_ENTRYPOINT` / `CLAUDE_PROJECT_DIR` / `ANTIGRAVITY_*` / `AGY_SESSION_ID` / `GEMINI_CLI`）が unset されることを確認すること
    - `claude` 非対応オプションの扱い: `--peer claude` で `--effort` / `--timeout` を指定したとき、stderr に案内を出してコマンドにはフラグを付与せず正常終了すること
    - 異常系ガード:
      - `AGENT_COLLAB_DEPTH=1`（既定 `--max-depth 1`）で終了コード `3`
@@ -107,3 +107,31 @@
 | 3 | 網羅漏れ | `test -x` 実行権限チェック・`--mode` 省略時 `readonly`・無効 `--output-format` で終了コード `2` が検証方法から抜け | 検証方法 1・2 に 3 点すべて追記した | 対応済み |
 | 4 | 記述漏れ | サブシェル `cd` の保護対象表記が不正確、`--prompt-file` の読み込み基準（`cd` 前後）が未明記 | `peer.sh` 自身の後続処理保護へ表現を修正し、`--prompt-file` は `cd "$cwd"` 前に呼び出し元基準で読む旨を `design.md` と `impl.md` に明記した | 対応済み |
 | 5 | 記述過剰 | `既知の制約` に `design.md` に無い CLI フラグ事情の断定表現がある | `design.md` の範囲に合わせた記述へ修正した | 対応済み |
+
+### レビュー第 1 回(2026-12-20、コード)
+
+| # | 区分 | 指摘要約 | 対応と理由 | 状態 |
+|---|---|---|---|---|
+| 1 | 3. バグ・エッジケース / 1. 外部仕様遵守 | `peer=agy` 時に `CLAUDECODE` 等が unset されず、`peer=claude` 時に `CLAUDE_PROJECT_DIR` や `ANTIGRAVITY_*` が残留する | `claude` / `agy` いずれの呼び出しでも親由来の判別・セッション干渉用環境変数 9 種すべてを unset するよう `peer.sh` を修正し、`design.md`・`impl.md` にも反映した | 対応済み |
+| 2 | 3. バグ・エッジケース | `AGENT_COLLAB_DEPTH` に `08` や `010` の先頭ゼロが入ると bash 算術展開が 8 進数評価してクラッシュ／減算する | バリデーションを `^(0\|[1-9][0-9]*)$` へ厳格化し先頭ゼロを終了コード `2` で拒否するよう修正した | 対応済み |
+| 3 | 3. バグ・エッジケース | `--prompt-file ""` / `--resume ""` / `--cwd ""` 等で空文字列がすり抜けて排他・未指定チェックが破れる | パース時に `require_nonempty_arg` で空文字列を終了コード `2` で拒否するよう修正した | 対応済み |
+| 4 | 3. バグ・エッジケース | `cd "$cwd"` に `CDPATH=` / `--` が無く、`cat "$prompt_file"` にも `--` が無いためハイフン始まりパスや `CDPATH` で誤動作する | `cat -- "$prompt_file"` と `CDPATH= cd -- "$cwd"` に修正した | 対応済み |
+| 5 | 2. impl.md との整合 | `impl.md` 実装状況表に `SKILL.md` を「34 行」と記載したが実物は 35 行 | `impl.md` の記載を「35 行」に修正した | 対応済み |
+| 6 | 5. 保守性・可読性 | `dev-workflow-collab.md` / `design.md` の「Claude Code 専用 `acceptance-guard.sh`」表記が `acceptance-guard.sh` 本体の両対応仕様と誤読される | 「Claude Code の `implementer` frontmatter に登録する `acceptance-guard.sh` hook のようなサブエージェント単位の機械的ブロック」へ表現を改めた | 対応済み |
+
+- lint 化の候補: `CLAUDE.md`（見出し ID 整合） / `hooks/heading-id-check.sh` の `skills-repo` モード参照スキャン対象にリポジトリ直下の他スキル（`agent-collab/` 等、`archive/` 除外）も含める / 新規スキルからの既存見出し ID 参照切れを手動 `git grep` ではなく自動検出できるようにするため
+- lint 化の候補: シェルスクリプト保守規約 / `shellcheck` による静的解析導入 / `hooks/*.sh`・`scripts/*.sh`・`agent-collab/scripts/peer.sh` での引用漏れ・未定義変数・オプション終端漏れを機械的に防ぐため
+
+### レビュー第 2 回(2026-12-20、コード)
+
+| # | 区分 | 指摘要約 | 対応と理由 | 状態 |
+|---|---|---|---|---|
+| 1 | 3. バグ・エッジケース | `cat -- "$prompt_file"` はファイル名が `-` 単文字のとき標準入力と誤認する | `cat < "$prompt_file"` の入力リダイレクトへ修正した | 対応済み |
+| 2 | 3. バグ・エッジケース | `--cwd` 前に `command -v` を実行しているため相対 `PATH` 指定時に `cd` 後で終了コード `127` になる | `run_peer` 関数に切り出し、`CDPATH= cd -- "$cwd"` の後に `command -v` を行うよう修正した | 対応済み |
+
+- lint 化の候補: なし（第 1 回と同じ 2 件のみのため重複省略）
+
+### レビュー第 3 回(2026-12-20、コード)
+
+- 指摘なし
+- lint 化の候補: なし

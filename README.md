@@ -19,6 +19,7 @@ Four of these skills — `dev-workflow`, `task-docs`, `code-review`, `commit-wor
 | [`neverthrow-setup`](./neverthrow-setup/SKILL.md) | Sets up `neverthrow` in a TypeScript project: package install, `AppError` union type, `AppResult` alias, `fromXxx` helpers, and ESLint config |
 | [`neverthrow-coding-rules`](./neverthrow-coding-rules/SKILL.md) | Enforces `neverthrow` coding conventions — bans raw `throw`, `try/catch` for logic errors, and unwrapped `Result` values |
 | [`ai-friendly-lint-rules`](./ai-friendly-lint-rules/SKILL.md) | Design conventions for AI-friendly custom lint rules (tool-agnostic: ESLint / oxlint / Biome / Ruff / Clippy / RuboCop / PMD / custom AST scripts) — unifies the 4-element error message format, 3-tier escape hatches, A–E classification, and autofix rules |
+| [`agent-collab`](./agent-collab/SKILL.md) | Bidirectional collaboration between Claude Code and Antigravity regardless of which agent was invoked — bundles `scripts/peer.sh` for CLI interop (auto host detection, read-only/edit/yolo modes, recursion guard, session continuation), non-invasive `dev-workflow` cross-review/implementation guides, and cross-tool task handoff protocols |
 
 > Legacy workflow skills (`subagent-orchestration`, `design-impl-docs`, `implement-review-loop`, `code-review-agent`) have been moved to [`archive/`](./archive/).
 

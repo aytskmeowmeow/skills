@@ -106,8 +106,7 @@ bash <skill-dir>/scripts/peer.sh [options] [--prompt-file <path> | --prompt <tex
 > 備考:
 > - `agy -p` は標準入力を無視する仕様のため、プロンプトはコマンドライン引数として渡す。
 > - `claude -p` も引数渡しに統一し、`--disallowedTools` 等の可変長オプションがプロンプトを誤消費しないよう `-p <prompt>` を末尾に配置する。また、プロンプト先頭が `-` で始まる場合はオプション誤認を防ぐため先頭に半角スペースを 1 文字補う（`--hide-acceptance` 指定時は非ハイフンの制約ヘッダが先頭に付く）。
-> - 呼び出し時に環境変数 `AGENT_COLLAB_DEPTH=$((current_depth + 1))` と `AGENT_COLLAB_ORIGIN=<host>` を子プロセスに渡し、`AGENT_COLLAB_HOST` は unset する（`--max-depth` を 2 以上に緩和した場合でも子のホスト判別を誤らせないため）。
-> - `claude` 呼び出し時は親 Claude セッションのネスト干渉を防ぐため `CLAUDECODE` と `CLAUDE_CODE_ENTRYPOINT` を unset して起動する。
+> - 呼び出し時に環境変数 `AGENT_COLLAB_DEPTH=$((current_depth + 1))` と `AGENT_COLLAB_ORIGIN=<host>` を子プロセスに渡す。親セッションからの誤判別（`--max-depth` を 2 以上に緩和した場合を含む）や `--cwd` 指定時の別リポジトリ干渉を防ぐため、ホスト判別用・セッション干渉用の環境変数（`AGENT_COLLAB_HOST`・`CLAUDECODE`・`CLAUDE_CODE_ENTRYPOINT`・`CLAUDE_PROJECT_DIR`・`ANTIGRAVITY_AGENT`・`ANTIGRAVITY_CLI`・`ANTIGRAVITY_CONVERSATION_ID`・`AGY_SESSION_ID`・`GEMINI_CLI`）をすべて unset して起動する。
 
 #### 終了コード
 
@@ -125,7 +124,7 @@ bash <skill-dir>/scripts/peer.sh [options] [--prompt-file <path> | --prompt <tex
 - **クロスコードレビュー（`code-reviewer` 相当）**: `--mode readonly` で実行。`code-review` の観点（[review-points]・[review-secrets]・[review-exclusions]・[review-output]）と `design.md` / `acceptance.md`（あれば）/ `impl.md`・ベースコミット・変更ファイル一覧を渡す。毎回新規セッションで起動する
 - **クロス実装（`implementer` 相当）**:
   - `--mode edit --hide-acceptance` で実行し、`design.md` と `impl.md` のみを渡す
-  - **受け入れ要件隔離の注意点**: `peer.sh` 経由で直接作業ツリーを触らせると、VM（`sandbox.sh`）や `acceptance-guard.sh`（Claude Code 専用）のような機械的隔離が効かないケースがある。したがって、`dev-workflow` の通常フローで強い隔離が必要な場合は Claude Code 側なら `sandbox.sh` を優先し、`peer.sh --hide-acceptance` を使う場合は「プロンプト上の隔離 + 実行後の `git diff` 確認（`acceptance` / `docs/` / 設定ファイルへの意図しない変更がないかメインが検証）」を必須とする
+  - **受け入れ要件隔離の注意点**: `peer.sh` 経由で直接作業ツリーを触らせると、VM（`sandbox.sh`）や Claude Code の `implementer` frontmatter に登録する `acceptance-guard.sh` hook のようなサブエージェント単位の機械的隔離が効かないケースがある。したがって、`dev-workflow` の通常フローで強い隔離が必要な場合は Claude Code 側なら `sandbox.sh` を優先し、`peer.sh --hide-acceptance` を使う場合は「プロンプト上の隔離 + 実行後の `git diff` 確認（`acceptance` / `docs/` / 設定ファイルへの意図しない変更がないかメインが検証）」を必須とする
   - 同一タスク内の修正ループでは `--continue` または `--resume <id>` で会話を引き継ぐ（戻し方は `dev-workflow` の [dev-step-return] と同じく `design.md` の言葉に言い換える）
 
 ### 5. タスク引き継ぎプロトコル（`references/handoff.md`）
