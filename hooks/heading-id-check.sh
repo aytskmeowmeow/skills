@@ -14,7 +14,7 @@
 #        ディレクトリを除く)
 #   2. スキル配布リポジトリ(リポジトリ直下に dev-workflow/SKILL.md がある):
 #      - 定義: dev-workflow/**/*.md・task-docs/**/*.md・code-review/**/*.md・commit-workflow/**/*.md
-#      - 範囲: 上記 4 スキル・agents・hooks・scripts・CLAUDE.md
+#      - 範囲: リポジトリ直下の全スキル(archive・*/workspace・*/evals・*.skill を除く)・agents・hooks・scripts・CLAUDE.md・AGENTS.md
 #
 # 呼ばれ方(.claude/settings.json):
 #   - PostToolUse(Edit / MultiEdit / Write): 範囲のファイルの編集の後、作業ツリー(未追跡を含む)を
@@ -67,9 +67,18 @@ build_specs() {
   layout=$(repo_layout "$root")
   if [ "$layout" = "skills-repo" ]; then
     def_spec=(':(glob)dev-workflow/**/*.md' ':(glob)task-docs/**/*.md' ':(glob)code-review/**/*.md' ':(glob)commit-workflow/**/*.md' ':!commit-workflow/workspace')
-    spec=(dev-workflow task-docs code-review commit-workflow agents hooks scripts CLAUDE.md)
+    spec=(agents hooks scripts CLAUDE.md)
     [ -f "$root/AGENTS.md" ] && spec+=(AGENTS.md)
-    spec+=(':!commit-workflow/workspace' ':!commit-workflow/evals' ':!*.skill')
+    set +f
+    for d in "$root"/*/; do
+      [ -f "${d}SKILL.md" ] || continue
+      name=${d%/}
+      name=${name##*/}
+      [ "$name" = "archive" ] && continue
+      spec+=("$name" ":!$name/workspace" ":!$name/evals")
+    done
+    set -f
+    spec+=(':(exclude,glob)**/*.skill')
   else
     def_spec=()
     [ -d "$root/.claude" ] && def_spec+=(':(glob).claude/**/*.md')
@@ -115,6 +124,8 @@ run_check() {
   local g=(git -C "$root" -c grep.column=false -c color.grep=never -c grep.fullName=false grep -I)
   defs=$("${g[@]}" -n "${opts[@]}" -E '^#+ .*\[(dev|docs|review|commit)-[a-z0-9-]+\]$' -- "${def_spec[@]}" 2>/dev/null)
   refs=$("${g[@]}" -n -o "${opts[@]}" -E '\[(dev|docs|review|commit)-[a-z0-9-]+\]' -- "${spec[@]}" 2>/dev/null)
+  # バッククォートは Markdown のコードスパン照合用リテラル
+  # shellcheck disable=SC2016
   maps=$("${g[@]}" -n "${opts[@]}" -E '^\|.*`(dev|docs|review|commit)-[a-z0-9-]+`' -- "${spec[@]}" 2>/dev/null)
 
   # 定義を集め、重複を探す
@@ -168,6 +179,8 @@ $refs
 EOF
 
   # ファイルの地図の表の ID(`(dev|docs|review|commit)-…`)
+  # バッククォートは Markdown のコードスパン照合用リテラル
+  # shellcheck disable=SC2016
   local re='`((dev|docs|review|commit)-[a-z0-9-]+)`'
   while IFS= read -r l; do
     [ -n "$l" ] || continue
@@ -180,7 +193,7 @@ EOF
       content=${content#*"${BASH_REMATCH[0]}"}
       case "$name" in dev-workflow | commit-workflow) continue ;; esac
       case "$seen" in
-        *"$nl[$name]$nl"*) ;;
+        *"${nl}[$name]${nl}"*) ;;
         *) add_problem "$path:$lineno: 表の \`$name\` に当たる [$name] の見出しがありません" ;;
       esac
     done
@@ -273,8 +286,12 @@ in_range() {
   layout=$(repo_layout "$root")
   if [ "$layout" = "skills-repo" ]; then
     case "$rel" in
-      commit-workflow/workspace/* | commit-workflow/evals/*) return 1 ;;
-      CLAUDE.md | AGENTS.md | dev-workflow/* | task-docs/* | code-review/* | commit-workflow/* | agents/* | hooks/* | scripts/*) return 0 ;;
+      */workspace/* | */evals/* | *.skill) return 1 ;;
+      CLAUDE.md | AGENTS.md | agents/* | hooks/* | scripts/*) return 0 ;;
+      */*)
+        d=${rel%%/*}
+        [ "$d" != "archive" ] && [ -f "$root/$d/SKILL.md" ] && return 0
+        ;;
     esac
     return 1
   fi
@@ -418,6 +435,8 @@ split_units() {
       if [ "$q" = "'" ]; then
         if [ "$ch" = "'" ]; then close_quote; else region+=$ch; fi
       elif [ "$q" = '"' ]; then
+        # バックスラッシュ 1 文字のリテラル比較
+        # shellcheck disable=SC1003
         if [ "$ch" = '\' ]; then
           region+=$ch$nx
           i=$((i + 1))
@@ -430,6 +449,8 @@ split_units() {
             region+="<<<"
             i=$((i + 2))
           else
+            # 文字列内の "$(" / "$((" リテラルを判定する
+            # shellcheck disable=SC2016
             case "$region" in
               *'$('*) case "$region" in *'$(('*) ;; *) find_delim "${line:$((i + 2))}" ;; esac ;;
             esac
@@ -440,6 +461,8 @@ split_units() {
           region+=$ch
         fi
       else
+        # バックスラッシュ 1 文字のリテラル分岐を含むため SC1003 を抑止
+        # shellcheck disable=SC1003
         case "$ch" in
           "'" | '"')
             q=$ch

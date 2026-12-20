@@ -268,7 +268,7 @@ cmd_prepare() {
   find "$ws" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
   # 受け入れ要件を除いて書き出す。.claude/hooks/ は acceptance-guard.sh を含むので別に書き出す
   git -C "$repo" archive "$tree" -- . ':(exclude,icase)*acceptance*' | tar -x -C "$ws"
-  if git -C "$repo" ls-tree -d "$tree" .claude/hooks | grep -q .; then
+  if [ -n "$(git -C "$repo" ls-tree -d "$tree" .claude/hooks)" ]; then
     git -C "$repo" archive "$tree" -- .claude/hooks | tar -x -C "$ws"
   fi
 

@@ -104,7 +104,7 @@ case "$tool" in
     esac
     T='[^[:space:]|;&]*gh-write-allow\.json'
     # 書き込み先が対象ファイルになるもの
-    if printf '%s' "$cmd" | grep -Eq ">>?[[:space:]]*['\"]?$T|(^|[[:space:];|&(])tee[[:space:]]+[^|;&]*$T|of=$T|(^|[[:space:];|&(])(cp|install|rsync)[[:space:]][^|;&]*[[:space:]]['\"]?$T['\"]?[[:space:]]*($|[|;&])"; then
+    if printf '%s' "$cmd" | grep -Eq ">>?[[:space:]]*['\"]?${T}|(^|[[:space:];|&(])tee[[:space:]]+[^|;&]*${T}|of=${T}|(^|[[:space:];|&(])(cp|install|rsync)[[:space:]][^|;&]*[[:space:]]['\"]?${T}['\"]?[[:space:]]*($|[|;&])"; then
       deny "許可リストを書き換えるコマンドを止めました"
     fi
     # 対象ファイルを引数に取るだけで書き換え・移動・削除になるもの

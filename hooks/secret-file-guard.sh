@@ -84,6 +84,8 @@ strip_templates() {
 #   `credentials` は単語一致にするとコミットメッセージ等で誤爆するため、
 #   直前がスラッシュのパス形 (`.aws/credentials` 等) に限定する。
 secret_reason=""
+# ユーザー向けエラーメッセージ内のチルダ付きディレクトリ表記はリテラル表示の意図
+# shellcheck disable=SC2088
 detect_secret() {
   secret_reason=""
   [ -z "$1" ] && return 1
