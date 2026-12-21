@@ -130,6 +130,22 @@ ALLOWED_WRITES = {
     ("issue", "create"),
 }
 
+# どの許可リスト (ALLOWED_WRITES・プロジェクトの gh-write-allow.json) に書いても
+# 通さない操作 (2026-12-20)。
+#
+# マージは取り消せない操作であり、user の判断でエージェントには一切させない。
+# 許可リストより先に判定するので、プロジェクト側で allowed_writes に書いても通らない。
+# gh api でのマージ (pulls/{number}/merge・merges) は FORBIDDEN_API_LAST_SEGMENTS で、
+# graphql の mutation (mergePullRequest など) は check_graphql で止める。
+FORBIDDEN_WRITES = {
+    ("pr", "merge"),
+}
+
+# api_writes に書けないエンドポイントの末尾セグメント。マージ API を指す (2026-12-20)。
+#   PUT  repos/<owner>/<repo>/pulls/{number}/merge — PR のマージ
+#   POST repos/<owner>/<repo>/merges               — ブランチのマージ
+FORBIDDEN_API_LAST_SEGMENTS = {"merge", "merges"}
+
 # 値を取る gh のグローバルフラグ。サブコマンド語の抽出時に値ごと読み飛ばす。
 FLAGS_WITH_VALUE = {"--repo", "-R", "--hostname"}
 
@@ -179,6 +195,9 @@ def compile_api_path(path: str) -> re.Pattern[str] | None:
     segments = path.strip("/").split("/")
     if segments[0] == "graphql":
         # graphql は mutation で何でもできるため、プロジェクト単位でも許可しない
+        return None
+    if segments[-1] in FORBIDDEN_API_LAST_SEGMENTS:
+        # マージ API はプロジェクト単位でも許可しない (FORBIDDEN_WRITES と同じ理由)
         return None
     parts = []
     for seg in segments:
@@ -488,6 +507,15 @@ def main() -> int:
             if reason and not api_write_allowed(args, project_api_writes):
                 return block(reason, project_error, is_antigravity=is_antigravity)
             continue
+
+        if len(words) > 1 and (sub, words[1]) in FORBIDDEN_WRITES:
+            shown = " ".join(words)
+            return block(
+                f"`gh {shown}` は取り消せない操作なので、エージェントには禁止されています。"
+                "許可リストに書いても通りません。user 自身に実行を依頼してください。",
+                project_error,
+                is_antigravity=is_antigravity,
+            )
 
         if sub in READONLY_ANY_SUB:
             continue
