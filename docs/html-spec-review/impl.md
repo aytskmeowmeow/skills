@@ -1,0 +1,135 @@
+# 実装方針と現在地 (`html-spec-review`)
+
+ルート: 運用ルート（`[dev-route-ops]`）。正本リポジトリ `/Users/konoreiji/skills` の worktree 上で、`design.md`・`impl.md`・`spec-design.html`（ドッグフーディング）を作成し、スキル・エージェント・スクリプト・ドキュメント計 26 ファイルを更新する。
+
+## 実装状況
+
+| 項目 | 状態 | 確認した事実 |
+|---|---|---|
+| `naniyaru` 仮 worktree/ブランチ削除 | 完了 | `../naniyaru-html-spec-review` と `chore/html-spec-review` を削除済み |
+| `~/skills` worktree 作成 | 完了 | `/Users/konoreiji/skills-html-spec-review`（ブランチ `chore/html-spec-review`、基点 `main` / `46e46bd`） |
+| タスク文書（`design.md` / `impl.md` / `spec-design.html`） | 進行中 | 前回 `doc-reviewer` 指摘 12 件を反映して正本 worktree へ移設・作成中 |
+| `doc-reviewer` レビュー & 初回コミット | 未着手 | タスク文書作成後に実施 |
+| `dev-workflow` スキル更新（11 ファイル） | 未着手 | タスク文書コミット後に実施 |
+| `task-docs` スキル更新（2 ファイル） | 未着手 | タスク文書コミット後に実施 |
+| `code-review` / `commit-workflow` 更新（3 ファイル） | 未着手 | タスク文書コミット後に実施 |
+| `agents/`・`scripts/sandbox.sh` 更新（4 ファイル） | 未着手 | タスク文書コミット後に実施 |
+| `agent-collab`・`README*`・`USAGE*` 更新（6 ファイル） | 未着手 | タスク文書コミット後に実施 |
+| 検証（`scripts/lint.sh`・grep・HTML 検査）・`code-reviewer` レビュー | 未着手 | 実装完了後に実施 |
+| コミット & 最終報告 | 未着手 | レビュー指摘 0 件後に実施 |
+
+## 構成
+
+### 新規作成（タスク文書・ドッグフーディング 3 ファイル）
+
+| ファイル | 役割 |
+|---|---|
+| `docs/html-spec-review/design.md` | 本タスクの仕様・要件・決定事項（正）。冒頭状態 `承認済み(2026-12-29)`（D1〜D4・D8 合意済み） |
+| `docs/html-spec-review/impl.md` | 本タスクの設計・実装状況・検証/レビュー記録（正） |
+| `docs/html-spec-review/spec-design.html` | ユーザー確認・承認用 HTML（本タスク自身の統合ビュー兼フォーマット見本） |
+
+### 変更対象（計 26 ファイル）
+
+| 区分 | ファイル | 主な変更内容 |
+|---|---|---|
+| `dev-workflow` (11) | `dev-workflow/SKILL.md` | description のフロー順・運用ルート説明更新。「段階とファイルの対応」表を 0〜10＋`dev-step-spec-html` に更新 |
+| | `dev-workflow/references/common.md` | `[dev-progress]` のユーザー判断箇所を「エスカレーションと、仕様・設計レビュー(HTML)の承認・動作確認だけ」に更新。L16 の author 記述に `spec-design.html` を追記。L59 の `[dev-heading-ids]` の例（`5a で`・`4 で直した`）は実段階の概念例のため `6a で`・`5 で直した` に揃える |
+| | `dev-workflow/references/routes/normal.md` | 「読むファイル」表・フロー図を 0〜10＋`dev-step-spec-html` に更新（戻り範囲を 5〜7 → 5 に更新） |
+| | `dev-workflow/references/routes/ops.md` | 「読むファイル」表・`[dev-route-ops-flow]` のフロー図と箇条書きを更新（HTML 任意・迷ったら作る、省略段階 3・4・9） |
+| | `dev-workflow/references/routes/light.md` | 表とフロー図の段階番号を 5〜9 に整合 |
+| | `dev-workflow/references/routes/ops-small.md` | 表とフロー図の段階番号を 6〜8 に整合 |
+| | `dev-workflow/references/steps/prepare.md` | 先頭 H1 タイトルの番号更新。`0. 開始` 再開時に `spec-design.html`(あれば)追加。段階を `0` → `1. 方針(設計) [dev-step-plan]` → `2. 仕様・設計レビュー(HTML) [dev-step-spec-html]` → `3. 受け入れ要件 [dev-step-ac-doc]` → `4. 受け入れテスト [dev-step-ac-test]` に再編 |
+| | `dev-workflow/references/steps/implement.md` | 先頭 H1 と見出し `5. 実装 [dev-step-implement]`。`sandbox.sh collect` 拒否対象の記述に `spec-design.html` 追加 |
+| | `dev-workflow/references/steps/verify.md` | 先頭 H1 と見出し `6. 検証 [dev-step-verify]`、`6a. ADR(任意) [dev-step-adr]` |
+| | `dev-workflow/references/steps/review.md` | 先頭 H1 と見出し `7. レビュー [dev-step-review]`。`渡すもの` に `spec-design.html`(あれば)を追加。仕様・設計指摘で `design.md` / `impl.md` を更新した場合の `spec-design.html` 同期を追記 |
+| | `dev-workflow/references/steps/finish.md` | 先頭 H1 と見出し `8. コミット` / `9. 動作確認` / `10. PR`。PR 本文リンクに `spec-design.html`(あれば)を追加 |
+| `task-docs` (2) | `task-docs/SKILL.md` | description・実行手順に `spec-design.html` 追加 |
+| | `task-docs/references/rules.md` | `[docs-layout]`・`[docs-roles]`・`design.md` 状態・`[docs-secrets]`・`[docs-ac]`・`[docs-review-triggers]`・編集/再開節更新。`[docs-spec-html]` と `[docs-spec-html-review-points]` を新設 |
+| `code-review` (2) | `code-review/SKILL.md` | SKIP 欄のタスク文書列挙および「実行手順」2 に `spec-design.html`(あれば)を追加 |
+| | `code-review/references/rules.md` | 位置づけの author 記述（L6）と `[review-inputs]` に `spec-design.html`(あれば)を追記。`[review-points]` 観点 2（`impl.md との整合`）に差分に `spec-design.html` がある場合の乖離・`acceptance.md` 混入・秘匿値露出確認を追記（観点 1 見出しは既存維持） |
+| `commit-workflow` (1) | `commit-workflow/references/rules.md` | 「コミットのタイミングと承認」を `[dev-step-spec-html]` 基準に更新 |
+| `agents/` (3) | `agents/doc-reviewer.md` | description・`最初に読むもの`・`観点` に `spec-design.html` と `[docs-spec-html-review-points]` を追記 |
+| | `agents/code-reviewer.md` | `最初に読むもの` 2 に `spec-design.html`(あれば)を追記 |
+| | `agents/implementer.md` | `やらないこと` に `design.md`・`spec-design.html` も書き換えない旨を明記 |
+| `scripts/` (1) | `scripts/sandbox.sh` | `is_forbidden_path()` の `docs/*)` ケースに `spec-design.html` を追加 |
+| `agent-collab` (2) | `agent-collab/references/dev-workflow-collab.md` | 1（クロスドキュメントレビュー）の対象文書・見るべき節（`[docs-spec-html]`・`[docs-spec-html-review-points]`）に `spec-design.html` を追加、2（クロスコードレビュー）に `spec-design.html`(あれば)を追加、3（クロス実装）の改変禁止リスト（L65）と実行完了後確認（L88）の双方に `spec-design.html` を追加 |
+| | `agent-collab/references/handoff.md` | 引き継ぎ元・再開時の文書列挙（L38 等）に `spec-design.html` を追加し、到達段階例（L18: `0. 開始` / `1. 方針(設計)` / `2. 仕様・設計レビュー(HTML)` / `5. 実装` / `6. 検証` / `7. レビュー`、L30: `段階 6 検証待ち`）を新番号へ更新 |
+| `README` / `USAGE` (4) | `README.md` | Available Skills 表の `dev-workflow`・`task-docs` 説明に `spec-design.html` を反映 |
+| | `README.ja.md` | スキル一覧表の `dev-workflow`・`task-docs` 説明に `spec-design.html` を反映 |
+| | `USAGE.md` | Skills/Subagents・Architecture 図・Four Routes 表・Normal-Flow Session（0〜10 + 6a）・`CLAUDE.md` 例を更新 |
+| | `USAGE.ja.md` | スキル/サブエージェント・全体像図・4 ルート表・通常フローの流れ（0〜10 + 6a）・`CLAUDE.md` 例を更新 |
+
+※ 合計: 11 + 2 + 2 + 1 + 3 + 1 + 2 + 4 = **26 ファイル**（タスク文書 3 ファイルを除く）。
+
+## 技術的判断
+
+1. **既存見出し ID の維持と新規 3 ID の最小追加**
+   - 既存 ID（`dev-step-start`, `dev-step-plan`, `dev-step-ac-doc`, `dev-step-ac-test`, `dev-step-implement`, `dev-step-verify`, `dev-step-adr`, `dev-step-review`, `dev-step-commit`, `dev-step-manual-check`, `dev-step-pr`, `docs-ac` 等）はすべて維持する。
+   - 理由: `CLAUDE.md`・`AGENTS.md`・`agents/*`・`hooks/*`・導入先プロジェクトからの参照を壊さないため。`[dev-step-plan]` は「方針(設計)」のまま段階番号のみ 3 → 1 へ移る。
+   - 新規 ID は `[dev-step-spec-html]`・`[docs-spec-html]`・`[docs-spec-html-review-points]` の 3 つだけとし、`acceptance` の語を含めない（`acceptance-guard.sh` 対策）。
+
+2. **コミット段階の再整理**
+   - 従来は `[dev-step-ac-test]` で `design.md`・`acceptance.md`・受け入れテスト、`[dev-step-plan]` で `impl.md` をコミットしていた。
+   - 新フローでは `[dev-step-spec-html]` の承認時に `design.md`・`impl.md`・`spec-design.html` をまとめてコミットし、`[dev-step-ac-test]` で `acceptance.md`・受け入れテスト（およびその後の同期差分があれば含めて）をコミットする。
+   - 運用ルートで `spec-design.html` を作らない場合は、1 のレビュー反映後に `design.md` と `impl.md` をコミットする。
+
+3. **正本リポジトリ（`~/skills`）での一元更新と `naniyaru` 非干渉**
+   - `naniyaru` の `.claude/skills/{dev-workflow,task-docs,code-review,commit-workflow}` は未追跡で `~/skills` と完全一致しているため、正本リポジトリ `~/skills` の worktree で一括更新する（`agents/`・`scripts/sandbox.sh`・`agent-collab`・`README*`・`USAGE*` も整合できる）。
+   - `naniyaru` へのコピー反映は他 AI 作業中のため本タスクのスコープ外とし、完了後にコピーコマンドをユーザーへ案内する。
+
+4. **旧段階番号の整合方針**
+   - `prepare.md` 等の見出し番号が変わるため、`dev-workflow`・`task-docs`・`code-review`・`commit-workflow`・`agents/`・`agent-collab`・`USAGE*` 内で旧番号（`1. 受け入れ`〜`9. PR`・`5a.`・`3. 方針`・`(1)`/`(2)`/`(8)` 等）を参照する箇所を漏れなく新番号（`0`〜`10`、`6a`）へ揃える。
+
+## 検証方法
+
+1. **リポジトリ静的検証**: `bash scripts/lint.sh`（見出し ID 整合・スキル構造/README・`bash -n`/`shellcheck`・`py_compile`/`ruff`・`actionlint`）。未導入ツールがある場合は個別オプション（`--heading-only` / `--skills-only` / `--shell-only` 等）の結果を記録する。
+2. **参照置き換え漏れチェック**: `[dev-heading-ids]` の正規表現で `git grep -n -E "(dev-workflow|task-docs|code-review|commit-workflow|rules\.md|SKILL\.md|steps/|routes/)[^。]*の「"` を実行し、ファイルの地図・スキル名だけの参照を除きヒット 0 件を確認する。
+3. **旧段階番号・旧承認フロー記述の残留チェック**:
+   `git grep -n -E "受け入れ要件の承認|承認待ち|承認済み|5a\.|3\. 方針|1\. 受け入れ|2\. 受け入れ|4\. 実装|5\. 検証|6\. レビュー|7\. コミット|8\. 動作確認|9\. PR|受け入れ要件\(1\)|受け入れテスト\(2\)|動作確認\(8\)|段階 5|4〜6" -- dev-workflow task-docs code-review commit-workflow agents agent-collab USAGE.md USAGE.ja.md`
+   で確認する（`承認待ち|承認済み` は新フローでも `design.md` / `spec-design.html` の状態表記として正規使用するため、目視で `acceptance.md` 文脈でないことを確認する）。
+4. **`spec-design.html` の静的チェック**: 外部 CDN 参照（`http://` / `https://` の script / link / `@import`）が 0 件であること、`acceptance.md` の内容や秘匿値実値が混入していないことを確認する。
+5. **単体・受け入れテスト**: 本リポジトリはスキル・hook・スクリプト集でアプリのテスト基盤を持たないため、上記 1〜4 で代替する。
+6. **ADR 確認**: `~/skills` は `docs/adr/` 運用を採用しておらず、開発フロー規約の変更のみのため新規 ADR は不要。
+
+## レビュー指摘と対応
+
+### 事前レビュー（仮 worktree `naniyaru-html-spec-review` 時の `doc-reviewer`、2026-12-29）
+
+正本 `~/skills` worktree へ移設する前の仮タスク文書に対して受領した指摘 12 件を、今回の移設版へ反映済み:
+
+| # | 区分 | 反映内容 | 状態 |
+|---|---|---|---|
+| 1 | 履歴不整合 | `impl.md` 実装状況の `dev-workflow` ファイル数を `7` → `11` に修正 | 対応済み |
+| 2 | 履歴不整合 | `impl.md` 構成見出しのスキルファイル総数を正確に修正（正本移設後は計 26 ファイル） | 対応済み |
+| 3 | 仕様乖離 | 正本 `~/skills` に `scripts/sandbox.sh` 本体が存在するため、`sandbox.sh` 本体と `implement.md` 双方を更新対象として明記 | 対応済み |
+| 4 | 仕様乖離 | `spec-design.html` 3 章の ADR ID 範囲表記を削除（`~/skills` は `docs/adr/` 非採用のため対象外と明記） | 対応済み |
+| 5 | 網羅漏れ | `spec-design.html` に `D1`〜`D8` 全表・F3/F7・承認状態書式と同期/PR・関連コンポーネント変更・HTML 規約・新規 3 文書表・技術的判断・検証方法を追加 | 対応済み |
+| 6 | 記述漏れ | `code-review/SKILL.md` の変更内容に「SKIP 欄」と「実行手順 2」の両方を明記 | 対応済み |
+| 7 | 網羅漏れ | `spec-design.html` 6 章の出典マッピングを F/NF・D・図表・設計節の粒度に細分化 | 対応済み |
+| 8 | 仕様乖離 | `design.md` 冒頭に `D1`〜`D4`・`D8` 合意済みによる `承認済み(2026-12-29)` の根拠注記を追加し、3 文書間の整合を明示 | 対応済み |
+| 9 | 仕様乖離 | 図 1 の変更前見出しを「確認文書が分散（承認は 1 のみ）」に修正、変更後 2 ノードを `doc-rev →` / `★ユーザー承認` の流れが明確な表記へ修正 | 対応済み |
+| 10 | 記述漏れ | 図 2 の `正` → `implementer` を下向き矢印（`読取`）に統一し、改変不可パス表記を正確化 | 対応済み |
+| 11 | 記述漏れ | `prepare.md` の `0. 開始` 再開時確認への `spec-design.html`(あれば)追加を明記。`agents/` 全体を対象として統一 | 対応済み |
+| 12 | 記述漏れ | 図 1 の `[dev-loop-limit]` 出典と 4 の `commit` 補足、`#summary` の見出し番号 `1.`、検証方法 3 の旧番号 grep パターン強化を反映 | 対応済み |
+
+### レビュー第 1 回(2026-12-29、ドキュメント: 正本 `~/skills` worktree 初版)
+
+`doc-reviewer` による指摘 15 件をすべて反映済み:
+
+| # | 区分 | 反映内容 | 状態 |
+|---|---|---|---|
+| 1 | 記述漏れ | `impl.md` の `review.md` 行に `渡すもの` への `spec-design.html`(あれば)追加を明記 | 対応済み |
+| 2 | 記述漏れ | `impl.md` の `dev-workflow-collab.md` 行に 1 の対象文書/節（`[docs-spec-html]`・`[docs-spec-html-review-points]`）と 3 の L65/L88 双方への追加を明記 | 対応済み |
+| 3 | 仕様乖離 | `design.md` NF2 の「の双方で」を「のすべてで」に修正 | 対応済み |
+| 4 | 仕様乖離 | `impl.md` の `code-review/references/rules.md` 行で追記先を観点 2 に確定し、L6・L22 の扱いを明記 | 対応済み |
+| 5 | 履歴不整合 | 図 1 の変更後 2 ノードを `doc-rev → ★ユーザー承認`（`修正は正から再生成` を副記せず明確化）へ統一し、事前レビュー #9 記録と整合 | 対応済み |
+| 6 | 網羅漏れ | `spec-design.html` 5.4 の検証方法を 1〜6 全件に拡充し、6 章出典マッピングと一致 | 対応済み |
+| 7 | 網羅漏れ | `spec-design.html` 4.3 `commit-workflow` に「軽量ルートと運用ルートの小さな修正はコミットの段階」を追記 | 対応済み |
+| 8 | 記述漏れ | `spec-design.html` 4.2 に運用ルート（`[dev-route-ops]`）の段階順テキスト図を追加 | 対応済み |
+| 9 | 記述漏れ | `spec-design.html` 1 章の承認状態根拠に `D5`〜`D7` の確定根拠を追記、6 章 1 行目に `冒頭注記` を追加 | 対応済み |
+| 10 | 仕様乖離 | `design.md` 仕様 4 および `spec-design.html` 4.4 の必須セクション 2 に「確定済みの決定事項 `D<番号>` の一覧」を明記 | 対応済み |
+| 11 | 記述漏れ | `impl.md` の `handoff.md`（L18/L30/L38）・`steps/*.md`（先頭 H1）・`common.md`（L16/L59）の更新内容を明記 | 対応済み |
+| 12 | 記述漏れ | 図 2 の `implementer` 禁止表記を 2 行に折り返し、`正` → `隔離領域` の矢印始点を `design.md` 寄り（`y=78`）に移動 | 対応済み |
+| 13 | 網羅漏れ | 図 2 の矢印ラベルを「メインが統合生成・同期」に変更、4.2 表の F7 行にレビュー観点を追記 | 対応済み |
+| 14 | 仕様乖離 | `spec-design.html` バッジを `承認済み(2026-12-29)`（スペースなし）に統一、`D1`〜`D4`・`D8` を `<code>` 装飾、図 1 の 4 ノードを `acceptance.md` / `+ テスト commit` に修正 | 対応済み |
+| 15 | 記述漏れ | `impl.md` 検証方法 3 の grep に `段階 5|4〜6` を追加し、`承認待ち|承認済み` の目視確認前提を明記 | 対応済み |

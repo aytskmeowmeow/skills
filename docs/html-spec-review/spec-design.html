@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>仕様・設計レビュー: HTML レビュー承認フローの導入 (html-spec-review)</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-alt: #f0f4f9;
+      --border: #d5dde7;
+      --text: #1b2430;
+      --muted: #546274;
+      --accent: #1d4ed8;
+      --accent-soft: #e8f0fe;
+      --ok: #15803d;
+      --ok-soft: #e6f6ec;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --adr: #6d28d9;
+      --adr-soft: #f3e8ff;
+      --design: #0f766e;
+      --design-soft: #e6f7f5;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.65;
+      font-size: 14.5px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      max-width: 1340px;
+      margin: 0 auto;
+      gap: 24px;
+      padding: 24px;
+    }
+
+    nav.toc {
+      position: sticky;
+      top: 20px;
+      align-self: start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 16px;
+    }
+    nav.toc h2 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0 0 10px;
+      border: none;
+      padding: 0;
+    }
+    nav.toc ol {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    nav.toc li { margin: 6px 0; }
+    nav.toc a {
+      display: block;
+      text-decoration: none;
+      color: var(--text);
+      font-size: 13.5px;
+      padding: 5px 8px;
+      border-radius: 6px;
+    }
+    nav.toc a:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    main {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    header.hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 24px 28px;
+    }
+    header.hero h1 {
+      margin: 8px 0 6px;
+      font-size: 24px;
+      line-height: 1.3;
+    }
+    header.hero p.lead {
+      margin: 8px 0 14px;
+      color: var(--muted);
+    }
+    .sec-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--ok-soft); color: var(--ok); border-color: #bbf7d0; }
+    .badge-route { background: var(--accent-soft); color: var(--accent); border-color: #bfdbfe; }
+    .badge-adr { background: var(--adr-soft); color: var(--adr); border-color: #ddd6fe; }
+    .badge-spec { background: var(--accent-soft); color: var(--accent); border-color: #bfdbfe; }
+    .badge-design { background: var(--design-soft); color: var(--design); border-color: #99f6e4; }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); border-color: #fde68a; }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .meta-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .meta-item .label {
+      font-size: 11.5px;
+      color: var(--muted);
+      display: block;
+    }
+    .meta-item .val {
+      font-size: 13.5px;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 26px;
+    }
+    section.card.adr-section { border-left: 4px solid var(--adr); }
+    section.card.spec-section { border-left: 4px solid var(--accent); }
+    section.card.design-section { border-left: 4px solid var(--design); }
+    section.card.open-section { border-left: 4px solid var(--ok); }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    h3 {
+      margin: 18px 0 8px;
+      font-size: 15px;
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 12.6px;
+      background: var(--surface-alt);
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid #e2e8f0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px;
+      font-size: 13.3px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-alt);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .svg-wrap {
+      background: #fafcff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      overflow-x: auto;
+      margin: 12px 0;
+    }
+    .svg-caption {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 6px;
+      text-align: center;
+    }
+
+    .callout {
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 12px 0;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+    .callout.adr { background: var(--adr-soft); border-color: #ddd6fe; }
+    .callout.ok { background: var(--ok-soft); border-color: #bbf7d0; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .mini-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: #fcfdff;
+    }
+    .mini-card h4 {
+      margin: 0 0 6px;
+      font-size: 14px;
+    }
+
+    details {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      background: var(--surface-alt);
+      margin: 10px 0;
+    }
+    details summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13.5px;
+    }
+    details[open] summary { margin-bottom: 8px; }
+
+    ul.tight { margin: 6px 0; padding-left: 20px; }
+    ul.tight li { margin: 4px 0; }
+
+    footer.note {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+      padding: 8px 0 20px;
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; padding: 14px; }
+      nav.toc { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <nav class="toc" aria-label="目次">
+      <h2>目次</h2>
+      <ol>
+        <li><a href="#summary">1. サマリー・承認状態</a></li>
+        <li><a href="#open">2. 未決事項・決定事項</a></li>
+        <li><a href="#adr">3. ADR 候補・既存 ADR 影響</a></li>
+        <li><a href="#spec">4. 仕様詳細（ADR 外含む）</a></li>
+        <li><a href="#design">5. 設計・構成・図解</a></li>
+        <li><a href="#mapping">6. 出典マッピング</a></li>
+      </ol>
+      <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted);">
+        正文書:<br>
+        <code>docs/html-spec-review/design.md</code><br>
+        <code>docs/html-spec-review/impl.md</code>
+      </div>
+    </nav>
+
+    <main>
+      <header class="hero" id="summary">
+        <div class="sec-kicker">1. サマリー・承認状態</div>
+        <div class="badges">
+          <span class="badge badge-ok">状態: 承認済み(2026-12-29)</span>
+          <span class="badge badge-route">ルート: 運用ルート [dev-route-ops]</span>
+          <span class="badge badge-adr">ADR 変更: なし（非採用）</span>
+        </div>
+        <h1>仕様・設計レビュー HTML フローの導入 (<code>html-spec-review</code>)</h1>
+        <p class="lead">
+          ユーザーが実装前に把握したい「仕様と設計」を単一のスタンドアロン HTML（<code>spec-design.html</code>）に統合・図解し、承認ゲートを 1 箇所に集約する開発フロー改修。正本リポジトリ <code>/Users/konoreiji/skills</code> の worktree で全 26 ファイルを更新します。
+        </p>
+        <div class="meta-grid">
+          <div class="meta-item">
+            <span class="label">正本リポジトリ / worktree</span>
+            <span class="val"><code>~/skills</code> → <code>~/skills-html-spec-review</code><br>ブランチ: <code>chore/html-spec-review</code></span>
+          </div>
+          <div class="meta-item">
+            <span class="label">変更対象ファイル数</span>
+            <span class="val">計 26 ファイル + タスク文書 3 ファイル</span>
+          </div>
+          <div class="meta-item">
+            <span class="label">前提 ADR / 申し送り Issue</span>
+            <span class="val">該当なし（<code>~/skills</code> は <code>docs/adr/</code> 非採用）</span>
+          </div>
+          <div class="meta-item">
+            <span class="label">承認状態の根拠</span>
+            <span class="val"><code>D1</code>〜<code>D4</code>・<code>D8</code> はチャット合意済み、<code>D5</code>〜<code>D7</code> はユーザー要件・既存規約から確定</span>
+          </div>
+        </div>
+      </header>
+
+      <section class="card open-section" id="open">
+        <h2>2. 未決事項・決定事項 <span class="badge badge-ok">未決 0 件</span></h2>
+        <div class="callout ok">
+          <strong>未決事項はありません。</strong> 以下の決定事項（<code>D1</code>〜<code>D8</code>）に基づき実装します。
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>決定日</th>
+              <th>内容</th>
+              <th>理由</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>D1</code></td>
+              <td>2026-12-29</td>
+              <td>承認フローを <code>spec-design.html</code>（仕様＋設計）の 1 箇所に一本化し、<code>acceptance.md</code> のユーザー承認ゲートを廃止。承認後にメインが <code>acceptance.md</code> と受け入れテストを作成し <code>doc-reviewer</code> が網羅性を検証</td>
+              <td>ユーザーが握りたい仕様と設計に集中でき、確認箇所が 1 箇所になる。テストによる仕様固定と implementer 隔離は維持</td>
+            </tr>
+            <tr>
+              <td><code>D2</code></td>
+              <td>2026-12-29</td>
+              <td><code>design.md</code> / <code>impl.md</code> を正（Single Source of Truth）のまま維持し、<code>spec-design.html</code> をユーザー確認・承認用の統合ビューとして生成・同期</td>
+              <td>サブエージェント・grep・diff・見出し ID 規約との互換性を保ちつつ視覚的レビューを導入</td>
+            </tr>
+            <tr>
+              <td><code>D3</code></td>
+              <td>2026-12-29</td>
+              <td><code>spec-design.html</code> はタスク文書ディレクトリ（<code>docs/&lt;slug&gt;/</code> または <code>docs/issues/&lt;番号&gt;-&lt;slug&gt;/</code>）に配置してコミット</td>
+              <td>PR レビュー時や後からの振り返りでも図解付き仕様・設計を参照可能</td>
+            </tr>
+            <tr>
+              <td><code>D4</code></td>
+              <td>2026-12-29</td>
+              <td>通常ルートは必須、運用ルートは任意（仕様・設計や図解が要るタスクで作成。迷ったら作る）</td>
+              <td>軽微な文書・設定修正に過剰コストを掛けず、重要なタスクでは確実に HTML 化</td>
+            </tr>
+            <tr>
+              <td><code>D5</code></td>
+              <td>2026-12-29</td>
+              <td>外部 CDN 非依存の単一スタンドアロン HTML とし、インライン SVG 等で図解し、ADR 候補・既存 ADR 影響と ADR 外仕様・設計を網羅</td>
+              <td>オフラインで即座に閲覧でき、ADR 漏れ・仕様漏れ・設計漏れを防止</td>
+            </tr>
+            <tr>
+              <td><code>D6</code></td>
+              <td>2026-12-29</td>
+              <td>既存見出し ID をすべて維持し、<code>[dev-step-spec-html]</code>・<code>[docs-spec-html]</code>・<code>[docs-spec-html-review-points]</code> の 3 つのみ追加</td>
+              <td>既存ファイル・導入先プロジェクトからの参照を壊さず安全に拡張</td>
+            </tr>
+            <tr>
+              <td><code>D7</code></td>
+              <td>2026-12-29</td>
+              <td>本タスクは運用ルート（<code>[dev-route-ops]</code>）で進め、新規 ADR は作成しない</td>
+              <td>開発フロー規約と補助コンポーネントの変更のみでアプリ仕様ではなく、<code>~/skills</code> は <code>docs/adr/</code> 非採用</td>
+            </tr>
+            <tr>
+              <td><code>D8</code></td>
+              <td>2026-12-29</td>
+              <td>正本 <code>~/skills</code> の専用 worktree で更新する。<code>naniyaru</code> へのコピー反映は他 AI 作業中のため今は行わず、仮 worktree <code>naniyaru-html-spec-review</code> は削除</td>
+              <td><code>naniyaru</code> 側の 4 スキルは未追跡コピーで <code>~/skills</code> と完全一致しているため正本側で一元管理</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card adr-section" id="adr">
+        <h2>3. ADR 候補・既存 ADR への影響 <span class="badge badge-adr">必須・網羅セクション</span></h2>
+        <div class="callout adr">
+          <strong>本タスクで新規作成・置き換え・廃止・影響追記する ADR はありません（<code>D7</code>）。</strong><br>
+          理由: 本リポジトリ（<code>~/skills</code>）は <code>docs/adr/</code> 運用を採用しておらず、変更内容も開発フロー規約・補助コンポーネントのみでアプリの仕様に触れないためです。
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>区分</th>
+              <th>対象 ADR</th>
+              <th>対応 D</th>
+              <th>内容・理由</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="badge badge-ok">新規 ADR</span></td><td>なし</td><td>D7</td><td>アプリ仕様の変更なし・<code>docs/adr/</code> 非採用</td></tr>
+            <tr><td><span class="badge badge-ok">置き換え・廃止</span></td><td>なし</td><td>D7</td><td>該当する既存 ADR なし</td></tr>
+            <tr><td><span class="badge badge-ok">影響・制約の追記</span></td><td>なし</td><td>D7</td><td>該当する既存 ADR なし</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card spec-section" id="spec">
+        <h2>4. 仕様詳細（ADR にならない仕様も含む） <span class="badge badge-spec">契約・ルール</span></h2>
+
+        <h3>4.1 変更前 / 変更後のフロー比較（通常ルート）</h3>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 980 286" width="100%" role="img" aria-label="通常ルートの変更前と変更後のフロー比較図">
+            <defs>
+              <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#64748b"/>
+              </marker>
+              <marker id="arrowBlue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#1d4ed8"/>
+              </marker>
+            </defs>
+
+            <text x="16" y="28" font-size="13" font-weight="700" fill="#546274">変更前（確認文書が design.md と acceptance.md に分散。承認ゲートは 1 のみ）</text>
+            <g font-size="11.5" text-anchor="middle">
+              <rect x="16" y="42" width="84" height="44" rx="7" fill="#f1f5f9" stroke="#cbd5e1"/>
+              <text x="58" y="61" font-weight="600" fill="#1e293b">0. 開始</text>
+              <text x="58" y="76" font-size="10" fill="#475569">design.md</text>
+              <line x1="100" y1="64" x2="116" y2="64" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+              <rect x="118" y="42" width="112" height="44" rx="7" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.8"/>
+              <text x="174" y="60" font-weight="700" fill="#92400e">1. 受け入れ要件</text>
+              <text x="174" y="76" font-size="10" fill="#92400e">★ユーザー承認</text>
+              <line x1="230" y1="64" x2="246" y2="64" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+              <rect x="248" y="42" width="104" height="44" rx="7" fill="#f1f5f9" stroke="#cbd5e1"/>
+              <text x="300" y="61" font-weight="600" fill="#1e293b">2. 受け入れ</text>
+              <text x="300" y="76" font-size="10" fill="#475569">テスト (red+commit)</text>
+              <line x1="352" y1="64" x2="368" y2="64" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+              <rect x="370" y="42" width="84" height="44" rx="7" fill="#f1f5f9" stroke="#cbd5e1"/>
+              <text x="412" y="61" font-weight="600" fill="#1e293b">3. 方針</text>
+              <text x="412" y="76" font-size="10" fill="#475569">impl.md</text>
+              <line x1="454" y1="64" x2="470" y2="64" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+              <rect x="472" y="42" width="82" height="44" rx="7" fill="#f1f5f9" stroke="#cbd5e1"/>
+              <text x="513" y="61" font-weight="600" fill="#1e293b">4. 実装</text>
+              <text x="513" y="76" font-size="10" fill="#475569">implementer</text>
+              <line x1="554" y1="64" x2="570" y2="64" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+              <rect x="572" y="42" width="76" height="44" rx="7" fill="#f1f5f9" stroke="#cbd5e1"/>
+              <text x="610" y="61" font-weight="600" fill="#1e293b">5. 検証</text>
+              <text x="610" y="76" font-size="10" fill="#475569">+5a. ADR</text>
+              <line x1="648" y1="64" x2="664" y2="64" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+              <rect x="666" y="42" width="82" height="44" rx="7" fill="#f1f5f9" stroke="#cbd5e1"/>
+              <text x="707" y="61" font-weight="600" fill="#1e293b">6. レビュー</text>
+              <text x="707" y="76" font-size="10" fill="#475569">code-rev</text>
+              <line x1="748" y1="64" x2="764" y2="64" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+              <rect x="766" y="42" width="194" height="44" rx="7" fill="#f1f5f9" stroke="#cbd5e1"/>
+              <text x="863" y="61" font-weight="600" fill="#1e293b">7. コミット → 8. 確認 → 9. PR</text>
+              <text x="863" y="76" font-size="10" fill="#475569">完了まで</text>
+            </g>
+
+            <line x1="16" y1="112" x2="960" y2="112" stroke="#e2e8f0" stroke-dasharray="5 5"/>
+
+            <text x="16" y="142" font-size="13" font-weight="700" fill="#1d4ed8">変更後（承認ゲートを spec-design.html に 1 箇所集約・図解付き）</text>
+            <g font-size="11.5" text-anchor="middle">
+              <rect x="16" y="158" width="76" height="54" rx="7" fill="#e8f0fe" stroke="#93c5fd"/>
+              <text x="54" y="179" font-weight="600" fill="#1e3a8a">0. 開始</text>
+              <text x="54" y="196" font-size="10" fill="#1e40af">design.md</text>
+              <line x1="92" y1="185" x2="107" y2="185" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrowBlue)"/>
+
+              <rect x="109" y="158" width="88" height="54" rx="7" fill="#e6f7f5" stroke="#5eead4"/>
+              <text x="153" y="179" font-weight="600" fill="#115e59">1. 方針(設計)</text>
+              <text x="153" y="196" font-size="10" fill="#0f766e">impl.md + rev</text>
+              <line x1="197" y1="185" x2="212" y2="185" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrowBlue)"/>
+
+              <rect x="214" y="150" width="144" height="70" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.2"/>
+              <text x="286" y="170" font-weight="700" fill="#1e3a8a">2. 仕様・設計 HTML</text>
+              <text x="286" y="186" font-size="10" fill="#1e40af">spec-design.html</text>
+              <text x="286" y="201" font-size="10" font-weight="600" fill="#0f766e">doc-rev → 承認</text>
+              <text x="286" y="214" font-size="10" font-weight="700" fill="#b45309">★ユーザー承認ゲート</text>
+              <line x1="358" y1="185" x2="373" y2="185" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrowBlue)"/>
+
+              <rect x="375" y="158" width="94" height="54" rx="7" fill="#f1f5f9" stroke="#94a3b8"/>
+              <text x="422" y="179" font-weight="600" fill="#1e293b">3. 受け入れ要件</text>
+              <text x="422" y="196" font-size="10" fill="#475569">doc-rev のみ</text>
+              <line x1="469" y1="185" x2="484" y2="185" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrowBlue)"/>
+
+              <rect x="486" y="158" width="92" height="54" rx="7" fill="#f1f5f9" stroke="#94a3b8"/>
+              <text x="532" y="176" font-weight="600" fill="#1e293b">4. 受け入れ</text>
+              <text x="532" y="190" font-size="9.5" fill="#475569">テスト red</text>
+              <text x="532" y="203" font-size="8.6" fill="#475569">acceptance.md+commit</text>
+              <line x1="578" y1="185" x2="593" y2="185" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrowBlue)"/>
+
+              <rect x="595" y="158" width="72" height="54" rx="7" fill="#f1f5f9" stroke="#94a3b8"/>
+              <text x="631" y="179" font-weight="600" fill="#1e293b">5. 実装</text>
+              <text x="631" y="196" font-size="10" fill="#475569">隔離実行</text>
+              <line x1="667" y1="185" x2="682" y2="185" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrowBlue)"/>
+
+              <rect x="684" y="158" width="72" height="54" rx="7" fill="#f1f5f9" stroke="#94a3b8"/>
+              <text x="720" y="179" font-weight="600" fill="#1e293b">6. 検証</text>
+              <text x="720" y="196" font-size="10" fill="#475569">+6a. ADR</text>
+              <line x1="756" y1="185" x2="771" y2="185" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrowBlue)"/>
+
+              <rect x="773" y="158" width="70" height="54" rx="7" fill="#f1f5f9" stroke="#94a3b8"/>
+              <text x="808" y="179" font-weight="600" fill="#1e293b">7. Rev</text>
+              <text x="808" y="196" font-size="10" fill="#475569">code-rev</text>
+              <line x1="843" y1="185" x2="858" y2="185" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrowBlue)"/>
+
+              <rect x="860" y="158" width="100" height="54" rx="7" fill="#f1f5f9" stroke="#94a3b8"/>
+              <text x="910" y="176" font-weight="600" fill="#1e293b">8. commit</text>
+              <text x="910" y="192" font-size="10" fill="#475569">9. 確認</text>
+              <text x="910" y="205" font-size="10" fill="#475569">10. PR</text>
+
+              <path d="M808,212 L808,248 L631,248 L631,215" fill="none" stroke="#64748b" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+              <text x="720" y="264" font-size="10.5" fill="#475569">5〜7 は指摘・未達があれば 5 に戻る（上限 3 回: [dev-loop-limit]）</text>
+              <text x="286" y="240" font-size="10.2" fill="#1d4ed8" font-weight="600">承認時に design.md / impl.md / spec-design.html をコミット</text>
+            </g>
+          </svg>
+          <div class="svg-caption">図 1: 通常ルート（<code>[dev-route-normal]</code>）の変更前・変更後フロー比較</div>
+        </div>
+
+        <h3>4.2 ルート別の適用ルールと承認ゲート（F1・F3・F4・F7）</h3>
+        <div class="callout" style="font-size: 13px;">
+          <strong>運用ルート（<code>[dev-route-ops]</code>）の段階順:</strong><br>
+          <code>0. 開始(design.md) → 1. 方針(impl.md・doc-rev) → (任意) 2. 仕様・設計レビュー(HTML・doc-rev → ユーザー承認) → コミット → メインが直接実装 → 検証 → 6a. ADR(任意) → 7. レビュー(code-reviewer) → 8. コミット → 10. PR</code>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>項目</th>
+              <th>通常ルート <code>[dev-route-normal]</code></th>
+              <th>運用ルート <code>[dev-route-ops]</code></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>配置と git 管理（F3）</td>
+              <td colspan="2"><code>docs/&lt;slug&gt;/spec-design.html</code> または <code>docs/issues/&lt;番号&gt;-&lt;slug&gt;/spec-design.html</code> に配置してコミット</td>
+            </tr>
+            <tr>
+              <td><code>spec-design.html</code> の作成（F4）</td>
+              <td><strong>必須</strong></td>
+              <td>任意（仕様・設計や図解が要るタスクで作成。迷ったら作る）</td>
+            </tr>
+            <tr>
+              <td>品質保証レビュー（F7）</td>
+              <td>提示前に <code>doc-reviewer</code> が HTML の整合・網羅性・図解・隔離・秘匿値をレビュー。<code>acceptance.md</code> 作成後も網羅性を検証</td>
+              <td>HTML を作る場合は提示前に <code>doc-reviewer</code> が同観点でレビュー</td>
+            </tr>
+            <tr>
+              <td>ユーザー承認ゲート（F1）</td>
+              <td><code>2. 仕様・設計レビュー(HTML)</code> のみ（承認まで 3 に進まない）</td>
+              <td>HTML を作る場合は <code>2</code> で承認（承認まで実装に進まない）</td>
+            </tr>
+            <tr>
+              <td><code>acceptance.md</code> / 受け入れテスト</td>
+              <td>承認後に起案・<code>doc-reviewer</code> 検証のみ（ユーザー承認ゲート廃止）</td>
+              <td>省く（3・4・9 を省く）</td>
+            </tr>
+            <tr>
+              <td>コミットタイミング</td>
+              <td>2 承認後: <code>design.md</code>・<code>impl.md</code>・<code>spec-design.html</code><br>4 後: <code>acceptance.md</code>・受け入れテスト</td>
+              <td>HTML あり: 2 承認後に 3 ファイル<br>HTML なし: 1 レビュー反映後に 2 ファイル</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>4.3 承認状態書式・同期ルール・関連コンポーネント規約</h3>
+        <ul class="tight">
+          <li><strong><code>design.md</code> 冒頭の承認状態</strong>: <code>- 状態: 承認待ち</code> / <code>- 状態: 承認済み(YYYY-MM-DD)</code> を置く。承認時に更新し <code>spec-design.html</code> と同期する。</li>
+          <li><strong><code>acceptance.md</code> 冒頭の承認状態</strong>: 廃止する（ユーザー承認ゲート不要）。</li>
+          <li><strong>修正フィードバック・直接編集・7 レビュー指摘</strong>: 常に正である <code>design.md</code> / <code>impl.md</code> を先に更新し、<code>spec-design.html</code> を再生成・再レビューして同期する。</li>
+          <li><strong>0（開始）およびセッション再開時</strong>: <code>spec-design.html</code>（あれば）も確認してから入る。</li>
+          <li><strong>PR 本文リンク</strong>: <code>design.md</code> / <code>spec-design.html</code>（あれば）/ <code>acceptance.md</code>（あれば）/ <code>impl.md</code> へのリンクを含める。</li>
+          <li><strong><code>code-review</code></strong>: 読むものに <code>spec-design.html</code>（あれば）を追加し、差分に含まれる場合は <code>design.md</code> / <code>impl.md</code> との重大な乖離・<code>acceptance.md</code> 混入・秘匿値露出がないかを確認。</li>
+          <li><strong><code>commit-workflow</code></strong>: 通常ルートは <code>[dev-step-spec-html]</code>・<code>[dev-step-ac-test]</code>・<code>[dev-step-commit]</code>、運用ルートは <code>[dev-step-plan]</code>（HTML 作成時は <code>[dev-step-spec-html]</code>）・<code>[dev-step-commit]</code>、軽量ルートと運用ルートの小さな修正はコミットの段階。</li>
+          <li><strong>隔離強化</strong>: <code>scripts/sandbox.sh</code> の <code>is_forbidden_path()</code>、<code>dev-workflow/references/steps/implement.md</code>、<code>agents/implementer.md</code>、<code>agent-collab/references/dev-workflow-collab.md</code> で <code>spec-design.html</code> を改変禁止対象に追加。</li>
+        </ul>
+
+        <h3>4.4 <code>spec-design.html</code> の必須セクション・表現規約・除外事項（F5・F6・NF1・NF2）</h3>
+        <div class="two-col">
+          <div class="mini-card">
+            <h4>必須セクション（該当なしでも見出しを残し理由を明記）</h4>
+            <ul class="tight">
+              <li><strong>1. サマリー・承認状態</strong>（承認状態、対象ルート、前提 ADR・申し送り issue）</li>
+              <li><strong>2. 未決事項・決定事項</strong>（最上部に比較表。無ければ 0 件明記＋確定済み <code>D&lt;番号&gt;</code> 一覧）</li>
+              <li><strong>3. ADR 候補・既存 ADR 影響</strong>（新規 / 置換・廃止 / 影響追記を <code>D&lt;番号&gt;</code> 付きで 100% 網羅）</li>
+              <li><strong>4. 仕様詳細</strong>（ADR 外の契約・UI/CLI/API・状態遷移・境界条件・非機能要件・タスク内決定）</li>
+              <li><strong>5. 設計</strong>（構成・責務、データ/DB、処理フロー図、技術的判断、既知の制約・影響範囲）</li>
+              <li><strong>6. 出典マッピング</strong>（HTML の各項目と <code>design.md</code> / <code>impl.md</code> の節・<code>D&lt;番号&gt;</code> の対応表）</li>
+            </ul>
+          </div>
+          <div class="mini-card">
+            <h4>表現・図解規約と除外事項</h4>
+            <ul class="tight">
+              <li>外部 CDN（外部 JS / CSS / フォント）は<strong>禁止</strong>（スタンドアロン単一 HTML）</li>
+              <li>インライン SVG 等でフロー図・シーケンス図・状態遷移図・構成図を積極利用</li>
+              <li>目次ナビ、種別バッジ・カード色分け、詳細補足の <code>&lt;details&gt;</code> 折りたたみ</li>
+              <li><code>acceptance.md</code> の内容（個別 AC・テストコード詳細）は<strong>除外</strong></li>
+              <li>コードの逐語書き写し・環境変数/secret 実値は<strong>除外</strong>（<code>[docs-secrets]</code>）</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>4.5 非機能要件（NF1〜NF4）</h3>
+        <ul class="tight">
+          <li><strong>NF1 スタンドアロン</strong>: ローカルブラウザでオフライン完結表示できる単一 HTML。</li>
+          <li><strong>NF2 隔離・秘匿値保護</strong>: <code>acceptance.md</code> 混入と秘匿値実値を禁止し、<code>sandbox.sh</code> 等で <code>spec-design.html</code> の改変を機械的に拒否。</li>
+          <li><strong>NF3 見出し ID 互換性</strong>: 既存 ID は 1 つも削除・改名しない。</li>
+          <li><strong>NF4 <code>naniyaru</code> 非干渉</strong>: 正本 <code>~/skills</code> の専用 worktree 内でのみ作業し、<code>naniyaru</code> へは未反映。</li>
+        </ul>
+      </section>
+
+      <section class="card design-section" id="design">
+        <h2>5. 設計・構成・責務境界 <span class="badge badge-design">内部設計</span></h2>
+
+        <h3>5.1 文書・エージェント間の責務と隔離構成</h3>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 920 272" width="100%" role="img" aria-label="文書とエージェント間の責務と隔離構成図">
+            <defs>
+              <marker id="arrD" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"/>
+              </marker>
+              <marker id="arrR" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#b91c1c"/>
+              </marker>
+            </defs>
+
+            <rect x="20" y="20" width="250" height="122" rx="10" fill="#e6f7f5" stroke="#0f766e" stroke-width="1.6"/>
+            <text x="145" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#115e59">正（Single Source of Truth）</text>
+            <rect x="38" y="56" width="214" height="34" rx="6" fill="#fff" stroke="#99f6e4"/>
+            <text x="145" y="78" text-anchor="middle" font-size="12" fill="#134e4a">design.md（仕様・D/U・承認状態）</text>
+            <rect x="38" y="97" width="214" height="34" rx="6" fill="#fff" stroke="#99f6e4"/>
+            <text x="145" y="119" text-anchor="middle" font-size="12" fill="#134e4a">impl.md（設計・判断・現在地）</text>
+
+            <rect x="335" y="20" width="240" height="86" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+            <text x="455" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">spec-design.html</text>
+            <text x="455" y="66" text-anchor="middle" font-size="11.5" fill="#1e40af">ユーザー確認・承認用統合ビュー</text>
+            <text x="455" y="84" text-anchor="middle" font-size="10.5" fill="#1e40af">単一 HTML / インライン SVG</text>
+            <line x1="270" y1="64" x2="333" y2="64" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrD)"/>
+            <text x="302" y="45" text-anchor="middle" font-size="9.5" fill="#0f766e">メインが統合</text>
+            <text x="302" y="57" text-anchor="middle" font-size="9.5" fill="#0f766e">生成・同期</text>
+
+            <rect x="650" y="20" width="245" height="86" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.8"/>
+            <text x="772" y="48" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">ユーザー</text>
+            <text x="772" y="69" text-anchor="middle" font-size="11.5" fill="#92400e">1 箇所で仕様・設計・ADR を確認</text>
+            <text x="772" y="88" text-anchor="middle" font-size="11" font-weight="600" fill="#b45309">承認ゲート（★ここだけ）</text>
+            <line x1="575" y1="63" x2="648" y2="63" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrD)"/>
+            <text x="612" y="54" text-anchor="middle" font-size="10" fill="#0f766e">提示・承認</text>
+
+            <rect x="335" y="148" width="240" height="102" rx="10" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.6" stroke-dasharray="6 4"/>
+            <text x="455" y="172" text-anchor="middle" font-size="12.5" font-weight="700" fill="#991b1b">隔離領域（implementer 非公開）</text>
+            <text x="455" y="196" text-anchor="middle" font-size="11.5" fill="#7f1d1d">acceptance.md</text>
+            <text x="455" y="216" text-anchor="middle" font-size="11.5" fill="#7f1d1d">受け入れテスト (*acceptance*)</text>
+            <text x="455" y="236" text-anchor="middle" font-size="10" fill="#991b1b">doc-reviewer が網羅性・観測可能性を検証</text>
+            <path d="M252,78 C295,78 292,168 333,178" fill="none" stroke="#0f766e" stroke-width="1.5" marker-end="url(#arrD)"/>
+
+            <rect x="20" y="178" width="250" height="72" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+            <text x="145" y="198" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">implementer（実装エージェント）</text>
+            <text x="145" y="215" text-anchor="middle" font-size="10.2" fill="#475569">design.md / impl.md / active ADR を読取</text>
+            <text x="145" y="230" text-anchor="middle" font-size="9.5" fill="#475569">design.md / impl.md / spec-design.html</text>
+            <text x="145" y="242" text-anchor="middle" font-size="9.5" fill="#475569">docs/adr/・.claude/・acceptance 等 改変不可</text>
+            <line x1="145" y1="142" x2="145" y2="176" stroke="#0f766e" stroke-width="1.6" marker-end="url(#arrD)"/>
+            <text x="163" y="163" font-size="10" fill="#0f766e">読取</text>
+            <line x1="270" y1="214" x2="333" y2="214" stroke="#b91c1c" stroke-width="1.8" stroke-dasharray="3 3" marker-end="url(#arrR)"/>
+            <text x="302" y="206" text-anchor="middle" font-size="10" font-weight="700" fill="#b91c1c">読取禁止</text>
+
+            <rect x="650" y="148" width="245" height="102" rx="10" fill="#f3e8ff" stroke="#6d28d9" stroke-width="1.5"/>
+            <text x="772" y="174" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5b21b6">独立レビューエージェント</text>
+            <text x="772" y="198" text-anchor="middle" font-size="10.8" fill="#4c1d95">doc-reviewer: impl / HTML / acceptance</text>
+            <text x="772" y="218" text-anchor="middle" font-size="10.8" fill="#4c1d95">code-reviewer: 差分 + HTML 整合確認</text>
+            <text x="772" y="237" text-anchor="middle" font-size="10" fill="#5b21b6">毎回新規起動（reviewer ≠ author）</text>
+          </svg>
+          <div class="svg-caption">図 2: 正文書・<code>spec-design.html</code>・隔離領域・レビューエージェントの関係</div>
+        </div>
+
+        <h3>5.2 新規タスク文書（3 ファイル）と見出し ID 設計</h3>
+        <div class="two-col">
+          <div class="mini-card">
+            <h4>新規作成タスク文書（<code>docs/html-spec-review/</code>）</h4>
+            <ul class="tight">
+              <li><code>design.md</code> — 仕様・要件・決定事項（正）</li>
+              <li><code>impl.md</code> — 構成・技術的判断・検証/レビュー記録（正）</li>
+              <li><code>spec-design.html</code> — 本タスク自身の統合ビュー兼見本</li>
+            </ul>
+          </div>
+          <div class="mini-card">
+            <h4>見出し ID 設計（既存 ID すべて維持）</h4>
+            <ul class="tight">
+              <li>新規 <code>[dev-step-spec-html]</code>（<code>steps/prepare.md</code>）</li>
+              <li>新規 <code>[docs-spec-html]</code>（<code>task-docs/references/rules.md</code>）</li>
+              <li>新規 <code>[docs-spec-html-review-points]</code>（<code>task-docs/references/rules.md</code>）</li>
+              <li>いずれも <code>acceptance</code> 語を含まない（hook 対策）</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>5.3 変更対象ファイル一覧（計 26 ファイル）</h3>
+        <details open>
+          <summary>全 26 ファイルの変更一覧を展開（dev-workflow 11 / task-docs 2 / code-review 2 / commit-workflow 1 / agents 3 / scripts 1 / agent-collab 2 / README・USAGE 4）</summary>
+          <table>
+            <thead>
+              <tr><th>区分</th><th>ファイル</th><th>主な変更内容</th></tr>
+            </thead>
+            <tbody>
+              <tr><td rowspan="11"><code>dev-workflow</code> (11)</td><td><code>SKILL.md</code></td><td>description・運用ルート説明・段階対応表（0〜10＋<code>dev-step-spec-html</code>）更新</td></tr>
+              <tr><td><code>references/common.md</code></td><td><code>[dev-progress]</code> のユーザー判断箇所を HTML 承認へ更新</td></tr>
+              <tr><td><code>references/routes/normal.md</code></td><td>表・フロー図を 0〜10＋<code>dev-step-spec-html</code> へ更新（5〜7 → 5）</td></tr>
+              <tr><td><code>references/routes/ops.md</code></td><td>表・フロー図・省略段階番号（3・4・9）更新（HTML 任意）</td></tr>
+              <tr><td><code>references/routes/light.md</code></td><td>段階番号を 5〜9 へ整合</td></tr>
+              <tr><td><code>references/routes/ops-small.md</code></td><td>段階番号を 6〜8 へ整合</td></tr>
+              <tr><td><code>references/steps/prepare.md</code></td><td><code>0</code> 再開時に HTML 追加。<code>0 → 1(plan) → 2(spec-html) → 3(ac-doc) → 4(ac-test)</code> に再編</td></tr>
+              <tr><td><code>references/steps/implement.md</code></td><td>見出し 5 化、<code>sandbox.sh collect</code> 拒否対象に <code>spec-design.html</code> 追加</td></tr>
+              <tr><td><code>references/steps/verify.md</code></td><td>見出し 6・6a 化</td></tr>
+              <tr><td><code>references/steps/review.md</code></td><td>見出し 7 化、仕様・設計更新時の HTML 同期を追記</td></tr>
+              <tr><td><code>references/steps/finish.md</code></td><td>見出し 8・9・10 化、PR 本文リンクに <code>spec-design.html</code> 追加</td></tr>
+              <tr><td rowspan="2"><code>task-docs</code> (2)</td><td><code>SKILL.md</code></td><td>description・実行手順に <code>spec-design.html</code> 追加</td></tr>
+              <tr><td><code>references/rules.md</code></td><td>配置・役割・状態・秘匿値・<code>[docs-ac]</code>・契機・編集/再開更新、<code>[docs-spec-html]</code> と <code>[docs-spec-html-review-points]</code> 新設</td></tr>
+              <tr><td rowspan="2"><code>code-review</code> (2)</td><td><code>SKILL.md</code></td><td>SKIP 欄・実行手順 2 に <code>spec-design.html</code>(あれば)追加</td></tr>
+              <tr><td><code>references/rules.md</code></td><td><code>[review-inputs]</code> と観点に HTML 乖離・混入・秘匿値確認追記</td></tr>
+              <tr><td><code>commit-workflow</code> (1)</td><td><code>references/rules.md</code></td><td>コミットタイミングを <code>[dev-step-spec-html]</code> 基準へ更新</td></tr>
+              <tr><td rowspan="3"><code>agents/</code> (3)</td><td><code>doc-reviewer.md</code></td><td>description・最初に読むもの・観点に HTML レビュー追記</td></tr>
+              <tr><td><code>code-reviewer.md</code></td><td>最初に読むもの 2 に <code>spec-design.html</code>(あれば)追記</td></tr>
+              <tr><td><code>implementer.md</code></td><td><code>design.md</code>・<code>spec-design.html</code> も改変しない旨を明記</td></tr>
+              <tr><td><code>scripts/</code> (1)</td><td><code>sandbox.sh</code></td><td><code>is_forbidden_path()</code> に <code>spec-design.html</code> 追加</td></tr>
+              <tr><td rowspan="2"><code>agent-collab</code> (2)</td><td><code>references/dev-workflow-collab.md</code></td><td>クロスレビューに HTML、クロス実装禁止対象に HTML 追加</td></tr>
+              <tr><td><code>references/handoff.md</code></td><td>文書列挙に HTML 追加、到達段階例を新番号（1・2・5・6・7）へ更新</td></tr>
+              <tr><td rowspan="4"><code>README</code> / <code>USAGE</code> (4)</td><td><code>README.md</code></td><td>Available Skills の <code>dev-workflow</code>・<code>task-docs</code> 説明更新</td></tr>
+              <tr><td><code>README.ja.md</code></td><td>スキル一覧表の <code>dev-workflow</code>・<code>task-docs</code> 説明更新</td></tr>
+              <tr><td><code>USAGE.md</code></td><td>図・表・通常フロー（0〜10）・<code>CLAUDE.md</code> 例更新</td></tr>
+              <tr><td><code>USAGE.ja.md</code></td><td>図・表・通常フロー（0〜10）・<code>CLAUDE.md</code> 例更新</td></tr>
+            </tbody>
+          </table>
+        </details>
+
+        <h3>5.4 技術的判断と検証方法</h3>
+        <div class="two-col">
+          <div class="mini-card">
+            <h4>技術的判断（4 項目）</h4>
+            <ul class="tight">
+              <li>既存見出し ID を維持し新規 3 ID のみ追加（<code>acceptance</code> 語なし）</li>
+              <li>承認時に <code>design.md</code>・<code>impl.md</code>・<code>spec-design.html</code> を一括コミットし、4 で <code>acceptance.md</code> とテストをコミット</li>
+              <li>正本 <code>~/skills</code> worktree で一元更新し、<code>naniyaru</code> へのコピーは他 AI 完了後に別実施</li>
+              <li>旧段階番号（<code>1. 受け入れ</code>〜<code>9. PR</code> 等）を全ファイルで新番号（<code>0</code>〜<code>10</code>・<code>6a</code>）へ統一</li>
+            </ul>
+          </div>
+          <div class="mini-card">
+            <h4>検証方法（6 項目）</h4>
+            <ul class="tight">
+              <li>1. <code>bash scripts/lint.sh</code>（見出し ID・構造/README・shell・python・workflow）</li>
+              <li>2. <code>[dev-heading-ids]</code> 準拠の <code>の「</code> 参照置き換え漏れ <code>git grep</code></li>
+              <li>3. 旧段階番号・旧承認フロー記述の残留 <code>git grep</code>（目視確認付き）</li>
+              <li>4. <code>spec-design.html</code> 静的検査（外部 CDN 0 件・隔離・秘匿値なし）</li>
+              <li>5. 単体・受け入れテストはテスト基盤不在のため 1〜4 で代替</li>
+              <li>6. ADR 確認: <code>docs/adr/</code> 非採用のため新規 ADR 不要</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="mapping">
+        <h2>6. 出典マッピング</h2>
+        <table>
+          <thead>
+            <tr><th>HTML 項目 / 図表</th><th>出典（正文書・節・ID）</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1. サマリー・承認状態</td><td><code>design.md</code> 冒頭状態・冒頭注記・目的・前提 / <code>impl.md</code> 冒頭・実装状況</td></tr>
+            <tr><td>2. 未決事項・決定事項（<code>D1</code>〜<code>D8</code>）</td><td><code>design.md</code>「未決事項」「決定事項」D1〜D8</td></tr>
+            <tr><td>3. ADR 候補・既存 ADR 影響</td><td><code>design.md</code> F5・D7・前提 / <code>impl.md</code> 検証方法 6</td></tr>
+            <tr><td>4.1 図 1（フロー比較）・上限 3 回</td><td><code>design.md</code>「仕様」1〜2・F1・F4 / 既存 <code>dev-workflow/references/common.md</code> <code>[dev-loop-limit]</code></td></tr>
+            <tr><td>4.2 ルート別適用表・F3/F7</td><td><code>design.md</code> F1・F3・F4・F7・「仕様」1〜3</td></tr>
+            <tr><td>4.3 承認状態・同期・関連コンポーネント規約</td><td><code>design.md</code>「仕様」3・6・D1・D2・D8</td></tr>
+            <tr><td>4.4 HTML 必須セクション・表現・除外</td><td><code>design.md</code> F5・F6・NF1・NF2・「仕様」4・D5</td></tr>
+            <tr><td>4.5 非機能要件（<code>NF1</code>〜<code>NF4</code>）</td><td><code>design.md</code>「要件 > 非機能要件」NF1〜NF4・D6・D8</td></tr>
+            <tr><td>5.1 図 2（責務と隔離構成）</td><td><code>design.md</code> F2・NF2・「仕様」6 / <code>impl.md</code> 構成・<code>scripts/sandbox.sh</code></td></tr>
+            <tr><td>5.2 新規 3 文書・見出し ID 設計</td><td><code>design.md</code>「仕様」5・D6 / <code>impl.md</code>「構成 > 新規作成」「技術的判断」1</td></tr>
+            <tr><td>5.3 変更対象 26 ファイル一覧</td><td><code>impl.md</code>「構成 > 変更対象」</td></tr>
+            <tr><td>5.4 技術的判断・検証方法</td><td><code>impl.md</code>「技術的判断」1〜4・「検証方法」1〜6</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <footer class="note">
+        単一スタンドアロン HTML（外部 CDN 依存なし） / 正文書: <code>docs/html-spec-review/design.md</code>・<code>impl.md</code>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>
