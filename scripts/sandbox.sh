@@ -22,7 +22,8 @@
 #                         "none" で遮断しない)
 #
 # 使い方は usage を参照。メインが [dev-step-implement] で使う。
-set -euo pipefail
+# source されたときは関数定義のみを読み込み、main は実行しない(lint.sh --guard-only が
+# is_forbidden_path() を直接テストするため)。
 
 usage() {
   cat >&2 <<'EOF'
@@ -48,44 +49,6 @@ die() {
   echo "sandbox: $*" >&2
   exit 1
 }
-
-[ $# -ge 2 ] || usage
-cmd="$1"
-task="$2"
-shift 2
-
-[[ "$task" =~ ^[a-z0-9][a-z0-9-]{0,40}[a-z0-9]$ ]] || die "タスク名は英小文字・数字・ハイフンで 2〜42 文字にしてください: $task"
-
-command -v sbx >/dev/null 2>&1 || die "sbx が見つかりません。Docker Sandboxes の導入をユーザーに依頼してください"
-
-script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-repo="$(git -C "$script_dir" rev-parse --show-toplevel)"
-base_dir="${SANDBOX_HOME:-$HOME/.cache/claude-sandbox}/$task"
-ws="$base_dir/ws"
-snap="$base_dir/git"
-vm_prefix="${SANDBOX_VM_PREFIX:-dev}"
-vm="${vm_prefix}-${task}"
-agent_name="${SANDBOX_AGENT:-implementer}"
-
-# VM の中で読ませる規約スキルの一覧。スキルを増やすときは一覧のファイルだけを直す
-skills_list="$script_dir/sandbox-skills.txt"
-
-# 一覧のファイルからスキル名を読む(空行と # 以降は無視)。ファイルが無ければ空のまま
-read_rule_skills() {
-  rule_skills=()
-  [ -f "$skills_list" ] || return 0
-  local line
-  while IFS= read -r line || [ -n "$line" ]; do
-    line="${line%%#*}"
-    line="$(printf '%s' "$line" | tr -d '[:space:]')"
-    [ -z "$line" ] && continue
-    [[ "$line" =~ ^[A-Za-z0-9._-]+$ ]] || die "規約スキルの一覧に、スキル名として使えない行があります: $line"
-    rule_skills+=("$line")
-  done <"$skills_list"
-}
-
-# VM から止める通信(リポジトリが公開の場合、clone で受け入れテストが読めるのを防ぐ)
-deny_hosts="${SANDBOX_DENY_HOSTS:-github.com,*.github.com,*.githubusercontent.com}"
 
 vm_exists() {
   sbx --no-input inspect "$vm" >/dev/null 2>&1
@@ -375,12 +338,57 @@ cmd_rm() {
   echo "sandbox: VM $vm と置き場所を消しました" >&2
 }
 
-case "$cmd" in
-  create) cmd_create "$@" ;;
-  recreate) cmd_recreate "$@" ;;
-  prepare) cmd_prepare "$@" ;;
-  run) cmd_run "$@" ;;
-  collect) cmd_collect "$@" ;;
-  rm) cmd_rm "$@" ;;
-  *) usage ;;
-esac
+main() {
+  set -euo pipefail
+  [ $# -ge 2 ] || usage
+  local cmd="$1"
+  local task="$2"
+  shift 2
+
+  [[ "$task" =~ ^[a-z0-9][a-z0-9-]{0,40}[a-z0-9]$ ]] || die "タスク名は英小文字・数字・ハイフンで 2〜42 文字にしてください: $task"
+
+  command -v sbx >/dev/null 2>&1 || die "sbx が見つかりません。Docker Sandboxes の導入をユーザーに依頼してください"
+
+  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  repo="$(git -C "$script_dir" rev-parse --show-toplevel)"
+  base_dir="${SANDBOX_HOME:-$HOME/.cache/claude-sandbox}/$task"
+  ws="$base_dir/ws"
+  snap="$base_dir/git"
+  vm_prefix="${SANDBOX_VM_PREFIX:-dev}"
+  vm="${vm_prefix}-${task}"
+  agent_name="${SANDBOX_AGENT:-implementer}"
+
+  # VM の中で読ませる規約スキルの一覧。スキルを増やすときは一覧のファイルだけを直す
+  skills_list="$script_dir/sandbox-skills.txt"
+
+  # VM から止める通信(リポジトリが公開の場合、clone で受け入れテストが読めるのを防ぐ)
+  deny_hosts="${SANDBOX_DENY_HOSTS:-github.com,*.github.com,*.githubusercontent.com}"
+
+  case "$cmd" in
+    create) cmd_create "$@" ;;
+    recreate) cmd_recreate "$@" ;;
+    prepare) cmd_prepare "$@" ;;
+    run) cmd_run "$@" ;;
+    collect) cmd_collect "$@" ;;
+    rm) cmd_rm "$@" ;;
+    *) usage ;;
+  esac
+}
+
+# 一覧のファイルからスキル名を読む(空行と # 以降は無視)。ファイルが無ければ空のまま
+read_rule_skills() {
+  rule_skills=()
+  [ -f "$skills_list" ] || return 0
+  local line
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="${line%%#*}"
+    line="$(printf '%s' "$line" | tr -d '[:space:]')"
+    [ -z "$line" ] && continue
+    [[ "$line" =~ ^[A-Za-z0-9._-]+$ ]] || die "規約スキルの一覧に、スキル名として使えない行があります: $line"
+    rule_skills+=("$line")
+  done <"$skills_list"
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  main "$@"
+fi
