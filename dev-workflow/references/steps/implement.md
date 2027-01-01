@@ -9,7 +9,7 @@
 `implementer` を Docker Sandboxes の VM の中で `.claude/scripts/sandbox.sh` を使って動かす。**Agent ツールでは起動しない**(受け入れ要件のある作業ツリーで動いてしまう)。`<タスク>` は文書のディレクトリ名(例: `23-user-auth`):
 
 1. タスクの最初の委譲の前に `sandbox.sh create <タスク>`(VM を作り、必要に応じてランタイムを入れ、GitHub への通信を止める)。`sbx` が無いときは、ユーザーに導入と VM の中での `/login` を依頼する
-2. 委譲のたびに `sandbox.sh prepare <タスク>`(今の作業ツリーから受け入れ要件を除いて書き出し、規約スキルを写す)
+2. 委譲のたびに `sandbox.sh prepare <タスク>`(今の作業ツリーから受け入れ要件と `spec-design.html` を除いて書き出し、規約スキルを写す)
 3. 委譲プロンプトを `~/.cache/claude-sandbox/<タスク>/prompt.md` に書き(リポジトリの中に書くと、次の prepare で作業場所に書き出される)、`sandbox.sh run <タスク> <そのファイル>` を Bash のバックグラウンドで動かす。標準出力が implementer の報告
 4. `sandbox.sh collect <タスク>` で変更を作業ツリーに取り込む
    - run の間、メインは implementer の範囲のファイルを変えない。同じ箇所を変えると collect が衝突で止まる(何も取り込まない)。prepare は、取り込んでいない変更があれば止まる(`--force` で捨てる)
@@ -20,8 +20,8 @@
 
 Docker Sandboxes を使わない環境では、サブエージェントとして `implementer` を起動する:
 
-- **Claude Code**: Agent ツールで `implementer` サブエージェントを起動する。`implementer.md` の frontmatter に登録した `acceptance-guard.sh` hook が受け入れ要件へのアクセスを止める安全網となる。
-- **Antigravity**: `.agents/agents/implementer.md`（または `define_subagent` + `invoke_subagent`）で `implementer` を起動する。Antigravity ではサブエージェント個別の frontmatter hook は無いため、より強い隔離が必要な場合は VM (`sandbox.sh`) を使うか、委譲プロンプトで受け入れ要件非閲覧を明示する。
+- **Claude Code**: Agent ツールで `implementer` サブエージェントを起動する。`implementer.md` の frontmatter に登録した `acceptance-guard.sh` hook が受け入れ要件と `spec-design.html` へのアクセスを止める安全網となる。
+- **Antigravity**: `.agents/agents/implementer.md`（または `define_subagent` + `invoke_subagent`）で `implementer` を起動する。Antigravity ではサブエージェント個別の frontmatter hook は無いため、より強い隔離が必要な場合は VM (`sandbox.sh`) を使うか、委譲プロンプトで受け入れ要件と `spec-design.html` の非閲覧を明示する。
 
 ### 委譲プロンプトに含めるもの
 
@@ -42,5 +42,5 @@ Docker Sandboxes を使わない環境では、サブエージェントとして
 
 検証([dev-step-verify])の未達もレビュー([dev-step-review])の指摘も、**メインが design.md の言葉に言い換えてから**実装エージェントに渡す。
 
-- 渡さないもの: テストの失敗メッセージ(期待値・実際の値)、テストコード、acceptance.md の文面、レビュー指摘のうち受け入れ要件を引用した部分
+- 渡さないもの: テストの失敗メッセージ(期待値・実際の値)、テストコード、acceptance.md の文面、`spec-design.html` のガードレール観点、レビュー指摘のうち受け入れ要件を引用した部分
 - 渡すもの: 「design.md の <節> の <要件> が満たされていない。<観測された振る舞い> になっている」

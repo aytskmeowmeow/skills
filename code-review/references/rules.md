@@ -38,7 +38,7 @@
 - impl.md の構成・モジュール分割と実物のずれ
 - impl.md の技術的判断と実装の食い違い
 - impl.md の実装状況と実物の食い違い
-- 差分に `spec-design.html` がある場合、`design.md` / `impl.md` との重大な乖離、`acceptance.md` の混入、秘匿値の実値露出がないか
+- 差分に `spec-design.html` がある場合、`design.md` / `impl.md` との重大な乖離、ガードレール観点と `acceptance.md` / 受け入れテストの食い違い、`acceptance.md` の Given/When/Then 詳細やテストコード実装の混入、秘匿値の実値露出がないか
 
 ### 3. バグ・エッジケース(差分内)
 
