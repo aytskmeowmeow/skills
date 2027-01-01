@@ -510,9 +510,9 @@
               <line x1="469" y1="185" x2="484" y2="185" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrowBlue)"/>
 
               <rect x="486" y="158" width="92" height="54" rx="7" fill="#f1f5f9" stroke="#94a3b8"/>
-              <text x="532" y="176" font-weight="600" fill="#1e293b">4. 受け入れ</text>
-              <text x="532" y="190" font-size="9.5" fill="#475569">テスト red</text>
-              <text x="532" y="203" font-size="8.6" fill="#475569">acceptance.md+commit</text>
+              <text x="532" y="175" font-weight="600" fill="#1e293b">4. 受け入れ</text>
+              <text x="532" y="189" font-size="9.5" fill="#475569">テスト (red)</text>
+              <text x="532" y="203" font-size="9.2" fill="#475569">AC+テスト提出</text>
               <line x1="578" y1="185" x2="593" y2="185" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrowBlue)"/>
 
               <rect x="595" y="158" width="72" height="54" rx="7" fill="#f1f5f9" stroke="#94a3b8"/>
@@ -610,7 +610,7 @@
               <li><strong>2. 未決事項・決定事項</strong>（最上部に比較表。無ければ 0 件明記＋確定済み <code>D&lt;番号&gt;</code> 一覧）</li>
               <li><strong>3. ADR 候補・既存 ADR 影響</strong>（新規 / 置換・廃止 / 影響追記を <code>D&lt;番号&gt;</code> 付きで 100% 網羅）</li>
               <li><strong>4. 仕様詳細</strong>（ADR 外の契約・UI/CLI/API・状態遷移・境界条件・非機能要件・タスク内決定）</li>
-              <li><strong>5. 設計</strong>（構成・責務、データ/DB、処理フロー図、技術的判断、既知の制約・影響範囲）</li>
+              <li><strong>5. 設計</strong>（構成・責務、データ/DB、処理フロー図、技術的判断、既知の制約・影響範囲、検証方法）</li>
               <li><strong>6. 出典マッピング</strong>（HTML の各項目と <code>design.md</code> / <code>impl.md</code> の節・<code>D&lt;番号&gt;</code> の対応表）</li>
             </ul>
           </div>
@@ -681,9 +681,9 @@
 
             <rect x="20" y="178" width="250" height="72" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
             <text x="145" y="198" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">implementer（実装エージェント）</text>
-            <text x="145" y="215" text-anchor="middle" font-size="10.2" fill="#475569">design.md / impl.md / active ADR を読取</text>
-            <text x="145" y="230" text-anchor="middle" font-size="9.5" fill="#475569">design.md / impl.md / spec-design.html</text>
-            <text x="145" y="242" text-anchor="middle" font-size="9.5" fill="#475569">docs/adr/・.claude/・acceptance 等 改変不可</text>
+            <text x="145" y="215" text-anchor="middle" font-size="10.2" fill="#475569">読取: design.md / impl.md / active ADR</text>
+            <text x="145" y="230" text-anchor="middle" font-size="9.2" fill="#475569">改変不可: design.md / impl.md / spec-design.html</text>
+            <text x="145" y="242" text-anchor="middle" font-size="9.2" fill="#475569">docs/adr/・.claude/・acceptance 等</text>
             <line x1="145" y1="142" x2="145" y2="176" stroke="#0f766e" stroke-width="1.6" marker-end="url(#arrD)"/>
             <text x="163" y="163" font-size="10" fill="#0f766e">読取</text>
             <line x1="270" y1="214" x2="333" y2="214" stroke="#b91c1c" stroke-width="1.8" stroke-dasharray="3 3" marker-end="url(#arrR)"/>
@@ -728,26 +728,26 @@
             </thead>
             <tbody>
               <tr><td rowspan="11"><code>dev-workflow</code> (11)</td><td><code>SKILL.md</code></td><td>description・運用ルート説明・段階対応表（0〜10＋<code>dev-step-spec-html</code>）更新</td></tr>
-              <tr><td><code>references/common.md</code></td><td><code>[dev-progress]</code> のユーザー判断箇所を HTML 承認へ更新</td></tr>
+              <tr><td><code>references/common.md</code></td><td><code>[dev-progress]</code> のユーザー判断箇所を HTML 承認へ更新。L16 author 記述に <code>spec-design.html</code> 追加。L59〜L64 の <code>[dev-heading-ids]</code> 例を新番号（<code>## 7. レビュー</code>・<code>6a で</code>・<code>5 で直した</code>・<code>5 に戻す</code>）へ更新</td></tr>
               <tr><td><code>references/routes/normal.md</code></td><td>表・フロー図を 0〜10＋<code>dev-step-spec-html</code> へ更新（5〜7 → 5）</td></tr>
               <tr><td><code>references/routes/ops.md</code></td><td>表・フロー図・省略段階番号（3・4・9）更新（HTML 任意）</td></tr>
               <tr><td><code>references/routes/light.md</code></td><td>段階番号を 5〜9 へ整合</td></tr>
               <tr><td><code>references/routes/ops-small.md</code></td><td>段階番号を 6〜8 へ整合</td></tr>
-              <tr><td><code>references/steps/prepare.md</code></td><td><code>0</code> 再開時に HTML 追加。<code>0 → 1(plan) → 2(spec-html) → 3(ac-doc) → 4(ac-test)</code> に再編</td></tr>
-              <tr><td><code>references/steps/implement.md</code></td><td>見出し 5 化、<code>sandbox.sh collect</code> 拒否対象に <code>spec-design.html</code> 追加</td></tr>
-              <tr><td><code>references/steps/verify.md</code></td><td>見出し 6・6a 化</td></tr>
-              <tr><td><code>references/steps/review.md</code></td><td>見出し 7 化、仕様・設計更新時の HTML 同期を追記</td></tr>
-              <tr><td><code>references/steps/finish.md</code></td><td>見出し 8・9・10 化、PR 本文リンクに <code>spec-design.html</code> 追加</td></tr>
+              <tr><td><code>references/steps/prepare.md</code></td><td>先頭 H1 更新。<code>0</code> 冒頭状態・再開時 HTML 追加。<code>0 → 1(plan) → 2(spec-html) → 3(ac-doc) → 4(ac-test)</code> に再編</td></tr>
+              <tr><td><code>references/steps/implement.md</code></td><td>先頭 H1・見出し 5 化、<code>sandbox.sh collect</code> 拒否対象に <code>spec-design.html</code> 追加</td></tr>
+              <tr><td><code>references/steps/verify.md</code></td><td>先頭 H1・見出し 6・6a 化</td></tr>
+              <tr><td><code>references/steps/review.md</code></td><td>先頭 H1・見出し 7 化、<code>渡すもの</code> に <code>spec-design.html</code>(あれば)追加、仕様・設計更新時の HTML 同期を追記</td></tr>
+              <tr><td><code>references/steps/finish.md</code></td><td>先頭 H1・見出し 8・9・10 化、PR 本文リンクに <code>spec-design.html</code> 追加</td></tr>
               <tr><td rowspan="2"><code>task-docs</code> (2)</td><td><code>SKILL.md</code></td><td>description・実行手順に <code>spec-design.html</code> 追加</td></tr>
-              <tr><td><code>references/rules.md</code></td><td>配置・役割・状態・秘匿値・<code>[docs-ac]</code>・契機・編集/再開更新、<code>[docs-spec-html]</code> と <code>[docs-spec-html-review-points]</code> 新設</td></tr>
+              <tr><td><code>references/rules.md</code></td><td>配置・役割・状態・秘匿値・<code>[docs-ac]</code>・契機（状態表示同期は不要明記）・編集/再開更新、<code>[docs-spec-html]</code> と <code>[docs-spec-html-review-points]</code> 新設</td></tr>
               <tr><td rowspan="2"><code>code-review</code> (2)</td><td><code>SKILL.md</code></td><td>SKIP 欄・実行手順 2 に <code>spec-design.html</code>(あれば)追加</td></tr>
-              <tr><td><code>references/rules.md</code></td><td><code>[review-inputs]</code> と観点に HTML 乖離・混入・秘匿値確認追記</td></tr>
+              <tr><td><code>references/rules.md</code></td><td>L6 author 記述・<code>[review-inputs]</code>・観点 2 に HTML 乖離・混入・秘匿値確認追記</td></tr>
               <tr><td><code>commit-workflow</code> (1)</td><td><code>references/rules.md</code></td><td>コミットタイミングを <code>[dev-step-spec-html]</code> 基準へ更新</td></tr>
               <tr><td rowspan="3"><code>agents/</code> (3)</td><td><code>doc-reviewer.md</code></td><td>description・最初に読むもの・観点に HTML レビュー追記</td></tr>
               <tr><td><code>code-reviewer.md</code></td><td>最初に読むもの 2 に <code>spec-design.html</code>(あれば)追記</td></tr>
               <tr><td><code>implementer.md</code></td><td><code>design.md</code>・<code>spec-design.html</code> も改変しない旨を明記</td></tr>
               <tr><td><code>scripts/</code> (1)</td><td><code>sandbox.sh</code></td><td><code>is_forbidden_path()</code> に <code>spec-design.html</code> 追加</td></tr>
-              <tr><td rowspan="2"><code>agent-collab</code> (2)</td><td><code>references/dev-workflow-collab.md</code></td><td>クロスレビューに HTML、クロス実装禁止対象に HTML 追加</td></tr>
+              <tr><td rowspan="2"><code>agent-collab</code> (2)</td><td><code>references/dev-workflow-collab.md</code></td><td>1 節の対象文書・参照節（<code>[docs-spec-html]</code>・<code>[docs-spec-html-review-points]</code>）、2 節に HTML、3 節（L65/L88）禁止対象に HTML 追加</td></tr>
               <tr><td><code>references/handoff.md</code></td><td>文書列挙に HTML 追加、到達段階例を新番号（1・2・5・6・7）へ更新</td></tr>
               <tr><td rowspan="4"><code>README</code> / <code>USAGE</code> (4)</td><td><code>README.md</code></td><td>Available Skills の <code>dev-workflow</code>・<code>task-docs</code> 説明更新</td></tr>
               <tr><td><code>README.ja.md</code></td><td>スキル一覧表の <code>dev-workflow</code>・<code>task-docs</code> 説明更新</td></tr>

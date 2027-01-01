@@ -8,15 +8,15 @@
 |---|---|---|
 | `naniyaru` 仮 worktree/ブランチ削除 | 完了 | `../naniyaru-html-spec-review` と `chore/html-spec-review` を削除済み |
 | `~/skills` worktree 作成 | 完了 | `/Users/konoreiji/skills-html-spec-review`（ブランチ `chore/html-spec-review`、基点 `main` / `46e46bd`） |
-| タスク文書（`design.md` / `impl.md` / `spec-design.html`） | 進行中 | 前回 `doc-reviewer` 指摘 12 件を反映して正本 worktree へ移設・作成中 |
-| `doc-reviewer` レビュー & 初回コミット | 未着手 | タスク文書作成後に実施 |
-| `dev-workflow` スキル更新（11 ファイル） | 未着手 | タスク文書コミット後に実施 |
-| `task-docs` スキル更新（2 ファイル） | 未着手 | タスク文書コミット後に実施 |
-| `code-review` / `commit-workflow` 更新（3 ファイル） | 未着手 | タスク文書コミット後に実施 |
-| `agents/`・`scripts/sandbox.sh` 更新（4 ファイル） | 未着手 | タスク文書コミット後に実施 |
-| `agent-collab`・`README*`・`USAGE*` 更新（6 ファイル） | 未着手 | タスク文書コミット後に実施 |
-| 検証（`scripts/lint.sh`・grep・HTML 検査）・`code-reviewer` レビュー | 未着手 | 実装完了後に実施 |
-| コミット & 最終報告 | 未着手 | レビュー指摘 0 件後に実施 |
+| タスク文書（`design.md` / `impl.md` / `spec-design.html`） | 完了 | 事前・第 1 回 `doc-reviewer` 指摘を反映し、初回コミット `f3dca32` 済み |
+| `doc-reviewer` レビュー & 初回コミット | 完了 | コミット `f3dca32`（`design.md` / `impl.md` / `spec-design.html`） |
+| `dev-workflow` スキル更新（11 ファイル） | 完了 | 編集済み（`code-reviewer` 指摘 #2・#8 も反映済み） |
+| `task-docs` スキル更新（2 ファイル） | 完了 | 編集済み（`code-reviewer` 指摘 #4・承認状態同期ルールも反映済み） |
+| `code-review` / `commit-workflow` 更新（3 ファイル） | 完了 | 編集済み |
+| `agents/`・`scripts/sandbox.sh` 更新（4 ファイル） | 完了 | 編集済み |
+| `agent-collab`・`README*`・`USAGE*` 更新（6 ファイル） | 完了 | 編集済み |
+| 検証（`scripts/lint.sh`・grep・HTML 検査）・`code-reviewer` レビュー | 完了 | `lint.sh` 全 5 チェック通過、第 1 回 `code-reviewer` 指摘 8 件＋仕様疑問 1 件すべて対応済み |
+| コミット & 最終報告 | 進行中 | 意味単位ごとに分割コミット実施予定 |
 
 ## 構成
 
@@ -133,3 +133,23 @@
 | 13 | 網羅漏れ | 図 2 の矢印ラベルを「メインが統合生成・同期」に変更、4.2 表の F7 行にレビュー観点を追記 | 対応済み |
 | 14 | 仕様乖離 | `spec-design.html` バッジを `承認済み(2026-12-29)`（スペースなし）に統一、`D1`〜`D4`・`D8` を `<code>` 装飾、図 1 の 4 ノードを `acceptance.md` / `+ テスト commit` に修正 | 対応済み |
 | 15 | 記述漏れ | `impl.md` 検証方法 3 の grep に `段階 5|4〜6` を追加し、`承認待ち|承認済み` の目視確認前提を明記 | 対応済み |
+
+### レビュー第 1 回(2027-01-01、コード: `code-reviewer`)
+
+仕様への疑問 1 件・指摘 8 件をすべて反映済み:
+
+- **仕様への疑問:** `spec-design.html` の承認状態表示（`承認待ち` → `承認済み(YYYY-MM-DD)`）だけの同期に `doc-reviewer` 再レビューが必要か
+  - **対応:** `[docs-review-triggers]` の既存原則（方針を動かさない表記修正は不要）に揃え、状態表示のみの同期は「不要」と `task-docs/references/rules.md` に明記（ユーザーへ最終報告でも共有）
+
+| # | 観点 | 該当箇所 | 対応 | 状態 |
+|---|---|---|---|---|
+| 1 | 2. impl.md との整合 | `docs/html-spec-review/impl.md` 実装状況 | 実態（全 26 ファイル編集済み・検証通過・レビュー対応済み）へ更新 | 対応済み |
+| 2 | 4. デグレ影響 | `dev-workflow/references/common.md:64` | `「4 に戻す」` を `「5 に戻す」` に更新 | 対応済み |
+| 3 | 1. 外部仕様遵守 / 2 | `design.md`・`spec-design.html`・`rules.md` | 必須セクション 5 に「検証方法」を含める形で 3 ファイルを統一 | 対応済み |
+| 4 | 3. バグ・エッジケース / 1 | `task-docs/references/rules.md` `[docs-review-triggers]` | `design.md` 変更直後の行に `spec-design.html` を追加し `[docs-spec-html-review-points]` を明記 | 対応済み |
+| 5 | 2. impl.md との整合 | `docs/html-spec-review/spec-design.html` 5.3 表 | `common.md` / `prepare.md` / `review.md` / `code-review/references/rules.md` / `dev-workflow-collab.md` の記述粒度を `impl.md` に合わせて補記 | 対応済み |
+| 6 | 5. 保守性・可読性（図解） | `docs/html-spec-review/spec-design.html` 図 1 | `4. 受け入れ` ノード 3 行目を `AC+テスト提出`（`9.2px`）に調整して枠内に余裕を持たせた | 対応済み |
+| 7 | 5. 保守性・可読性（図解） | `docs/html-spec-review/spec-design.html` 図 2 | `implementer` 箱の 2 行目に `読取:`、3 行目に `改変不可:` を付与して判別しやすく整理 | 対応済み |
+| 8 | 1. 外部仕様遵守 | `dev-workflow/references/steps/prepare.md` | `0. 開始` に「冒頭に `- 状態: 承認待ち` を置く(書式は task-docs)」を追記 | 対応済み |
+
+- lint 化の候補: なし
