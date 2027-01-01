@@ -5,7 +5,7 @@ description: |
 
   TRIGGER: code-reviewer としてコードレビューを行うとき。dev-workflow の [dev-step-review]・[dev-route-light]・[dev-route-ops]・[dev-route-ops-small] のレビュー。
 
-  SKIP: GitHub PR に対するレビュー(公式 code-review プラグインを使う)、タスク文書(design.md / acceptance.md / impl.md)のレビュー(doc-reviewer が task-docs の観点で行う)。運用ルートとその小さな修正でスキル・ドキュメントの差分を見るレビューは SKIP しない(通常フローのタスクの小さな修正で design.md などを直した差分も含む)。
+  SKIP: GitHub PR に対するレビュー(公式 code-review プラグインを使う)、タスク文書(design.md / impl.md / spec-design.html / acceptance.md)のレビュー(doc-reviewer が task-docs の観点で行う)。運用ルートとその小さな修正でスキル・ドキュメントの差分を見るレビューは SKIP しない(通常フローのタスクの小さな修正で design.md などを直した差分も含む)。
 ---
 
 # コードレビュー観点
@@ -21,6 +21,6 @@ description: |
 ## 実行手順
 
 1. `references/rules.md` を読む
-2. design.md / acceptance.md(あれば)/ impl.md、関係する ADR(あれば)([review-inputs])と、レビュー対象の差分を読む
+2. design.md / spec-design.html(あれば)/ acceptance.md(あれば)/ impl.md、関係する ADR(あれば)([review-inputs])と、レビュー対象の差分を読む
 3. [review-points] を順に全部見る。気づいたものは確度が低くても挙げる
 4. [review-output] で返す。仕様への疑問は指摘とは別に先頭に出す

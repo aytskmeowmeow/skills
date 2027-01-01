@@ -94,7 +94,7 @@ fix off-by-one error in pagination
 
 ## コミットのタイミングと承認
 
-- dev-workflow がコミットを指示する段階(通常フローは [dev-step-ac-test]・[dev-step-plan]・[dev-step-commit]、運用ルートは [dev-step-plan]・[dev-step-commit]、軽量ルートと運用ルートの小さな修正はコミットの段階)では、メインが自分でコミットする。ユーザーの承認は取らない
+- dev-workflow がコミットを指示する段階(通常フローは [dev-step-spec-html]・[dev-step-ac-test]・[dev-step-commit]、運用ルートは [dev-step-plan](HTML を作る場合は [dev-step-spec-html])・[dev-step-commit]、軽量ルートと運用ルートの小さな修正はコミットの段階)では、メインが自分でコミットする。ユーザーの承認は取らない
 - フローの外では、ユーザーの指示(「コミットして」など)があったときにコミットする
 
 ## 実行手順
