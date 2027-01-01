@@ -6,17 +6,17 @@
 
 - **スキル**
   - [`dev-workflow`](./dev-workflow/SKILL.md) — ルーター + playbook 分割型の開発フロー手順（4 ルート、必要な段階だけ読み込む）
-  - [`task-docs`](./task-docs/SKILL.md) — `design.md` / `acceptance.md` / `impl.md` の規約、秘匿値の記載禁止、任意の ADR（`docs/adr/`）運用
+  - [`task-docs`](./task-docs/SKILL.md) — `design.md` / `impl.md` / `spec-design.html` / `acceptance.md` の規約、秘匿値の記載禁止、任意の ADR（`docs/adr/`）運用
   - [`code-review`](./code-review/SKILL.md) — 単一レビュアー向けの 6 観点チェックリスト
   - [`commit-workflow`](./commit-workflow/SKILL.md) — `git commit -F` による意味単位分割コミット規約
 - **サブエージェント（[`agents/`](./agents/)）**
-  - `implementer`（Sonnet）— `acceptance.md` と受け入れテストを見ずに実装・単体テストを行う
-  - `doc-reviewer`（Opus）— メインが書いた `acceptance.md` / `impl.md` を `design.md` と突き合わせてレビューする（reviewer != author）
+  - `implementer`（Sonnet）— `acceptance.md`・受け入れテスト・`spec-design.html` を見ずに実装・単体テストを行う
+  - `doc-reviewer`（Opus）— メインが書いた `impl.md` / `spec-design.html` / `acceptance.md` を `design.md` と突き合わせてレビューする（reviewer != author）
   - `code-reviewer`（Opus）— 1 体で 6 観点チェックリストを全部見る
 - **hooks（[`hooks/`](./hooks/)）とサンドボックス（[`scripts/`](./scripts/)）**
-  - `acceptance-guard.sh` — `implementer` 専用の PreToolUse hook。受け入れ要件・受け入れテストの閲覧・検索を機械的に止める
+  - `acceptance-guard.sh` — `implementer` 専用の PreToolUse hook。受け入れ要件・受け入れテスト・`spec-design.html` の閲覧・検索を機械的に止める
   - `heading-id-check.sh` — PostToolUse / PreToolUse hook。ファイルをまたぐ見出し ID（`[dev-*]` 等）の重複・参照切れを自動検知する
-  - `sandbox.sh` + `sandbox-skills.txt` — `implementer` を使い捨ての Docker Sandboxes VM 内で動かし、受け入れ要件を除いた作業場所だけを渡す
+  - `sandbox.sh` + `sandbox-skills.txt` — `implementer` を使い捨ての Docker Sandboxes VM 内で動かし、受け入れ要件と `spec-design.html` を除いた作業場所だけを渡す
 
 ## 旧ワークフローからの主な改善点
 
@@ -32,10 +32,10 @@
 
 ```mermaid
 flowchart TD
-    User["👤 ユーザー<br/>・仕様の決定 / acceptance.md 承認<br/>・手動確認(③) / push 承認"]
-    Main["🎯 メイン Claude<br/>・調査 / design.md / acceptance.md / 受け入れテスト / impl.md<br/>・検証 / コミット / PR<br/>・運用ルートでは直接実装"]
+    User["👤 ユーザー<br/>・仕様の決定 / spec-design.html 承認<br/>・手動確認(③) / push 承認"]
+    Main["🎯 メイン Claude<br/>・調査 / design.md / impl.md / spec-design.html / acceptance.md / 受け入れテスト<br/>・検証 / コミット / PR<br/>・運用ルートでは直接実装"]
     Impl["🛠 implementer (Sonnet)<br/>・VM サンドボックス / acceptance-guard hook<br/>・design.md と impl.md だけを読む<br/>・コードと単体テストを書く"]
-    DocRev["📑 doc-reviewer (Opus)<br/>・毎回新規起動 (reviewer != author)<br/>・acceptance.md / impl.md レビュー"]
+    DocRev["📑 doc-reviewer (Opus)<br/>・毎回新規起動 (reviewer != author)<br/>・impl.md / spec-design.html / acceptance.md レビュー"]
     CodeRev["✅ code-reviewer (Opus)<br/>・毎回新規起動・1 体で全観点<br/>・6 観点チェックリスト + lint 化候補"]
 
     User <--> Main
@@ -50,24 +50,25 @@ flowchart TD
 
 | ルート | playbook | 対象 | 特徴 |
 |---|---|---|---|
-| **通常のフロー** | `routes/normal.md` | アプリのコード・振る舞いに触れる新しいタスク | フル手順: `design.md` → `acceptance.md` → red 受け入れテスト → `impl.md` → `implementer` → 検証 → 任意 ADR → `code-reviewer` → コミット → 動作確認 → PR |
+| **通常のフロー** | `routes/normal.md` | アプリのコード・振る舞いに触れる新しいタスク | フル手順: `design.md` → `impl.md` → `spec-design.html`（ユーザー承認）→ `acceptance.md` → red 受け入れテスト → `implementer` → 検証 → 任意 ADR → `code-reviewer` → コミット → 動作確認 → PR |
 | **軽量ルート** | `routes/light.md` | 仕様変更を伴わずアプリのコード・振る舞いに触れる小さな修正（PR レビュー対応等） | ドキュメントレビューを省略。バグ修正は先に再現。実装隔離（`implementer`）と `code-reviewer` は維持 |
-| **運用ルート** | `routes/ops.md` | スキル・hook・ドキュメント・振る舞いに影響しない設定だけの新しいタスク | `acceptance.md` と受け入れテストを省略しメインが直接実装。ドキュメントレビューと `code-reviewer` は実施 |
+| **運用ルート** | `routes/ops.md` | スキル・hook・ドキュメント・振る舞いに影響しない設定だけの新しいタスク | `acceptance.md` と受け入れテストを省略（`spec-design.html` は任意）しメインが直接実装。ドキュメントレビューと `code-reviewer` は実施 |
 | **運用ルートの小さな修正** | `routes/ops-small.md` | 仕様変更を伴わずアプリのコード・振る舞いに触れない小さな修正（受け入れテストのみの修正を含む） | メインが直接修正（バグなら先に再現）→ 検証 → `code-reviewer` → コミット |
 
 ## 典型的な通常フローの流れ
 
 0. **開始（`steps/prepare.md`）** — `docs/issues/<番号>-<slug>/`（または `docs/<slug>/`）を作り、ユーザーと `design.md` を作成。外から見た契約（API スキーマ・画面操作・CLI 入出力など）を実装前に決める。ADR 運用を採用している場合は `docs/adr/active/README.md` を確認する。
-1. **受け入れ要件** — メインが `acceptance.md` を起案（各 AC に ① 自動テスト / ② ローカル確認 / ③ ユーザー手動確認 を付与）→ `doc-reviewer` レビュー → ユーザー承認。
-2. **受け入れテスト** — メインが ① のテストをパスに `acceptance` を含む場所へ書き、全件 red を確認して `design.md` / `acceptance.md` とともにコミットする。
-3. **方針** — メインが `impl.md` を書き、`doc-reviewer` レビューを経てコミットする。
-4. **実装（`steps/implement.md`）** — `implementer` が実装と単体テストを書く（Docker Sandboxes 導入時は `sandbox.sh` で VM 隔離実行、未導入時は Agent ツール + `acceptance-guard.sh`）。委譲プロンプトや文書に環境変数・secret の実値は書かない。
-5. **検証（`steps/verify.md`）** — メインが lint / 型チェック / 単体テスト / 受け入れテスト ① / ローカル確認 ② を実行。未達時はテスト失敗出力をそのまま渡さず、`design.md` の言葉に言い換えて 4 に戻す。
-   - **5a. ADR（任意）** — プロジェクトで `docs/adr/` を採用している場合、仕様の決定を ADR にまとめる。
-6. **レビュー（`steps/review.md`）** — `code-reviewer` 1 体が 6 観点（コーディング規約・秘匿値露出チェック含む）を確認。メインも既知の実値があれば差分を grep 確認する。実装不備による戻りの上限は 3 回。
-7. **コミット（`steps/finish.md`）** — メインが `commit-workflow` に従ってコミットする（承認は取らない。規約・push 確認は hook が担保）。
-8. **動作確認** — ③ の手動確認項目があればユーザーに依頼する。
-9. **PR** — `docs/**/impl.md` から `lint 化の候補` を集計して報告し、ADR 採用時は番号衝突を確認、申し送り issue があれば承認後に作成、push（hook で承認）して PR を作る。
+1. **方針（設計）** — メインが `impl.md`（構成・データ/状態設計・フロー・技術的判断）を書き、`doc-reviewer` レビューを受ける。
+2. **仕様・設計レビュー（HTML）** — メインが `design.md`・`impl.md`・ADR 候補/影響・ガードレール（受け入れテストで確認する観点・確認区分 ①/②/③・ADR 対応・カバー限界）を統合・図解（インライン SVG）した単一スタンドアロン HTML `spec-design.html` を生成し、`doc-reviewer` レビュー後にユーザー承認を得る（承認ゲートはここだけ。`implementer` には非公開）。承認されたら `design.md` を `承認済み(YYYY-MM-DD)` に更新し、`spec-design.html` を同期して 3 ファイルをコミットする。
+3. **受け入れ要件** — メインが承認済みの `design.md` と `spec-design.html` のガードレール観点から `acceptance.md` を起案（各 AC に ① 自動テスト / ② ローカル確認 / ③ ユーザー手動確認 を付与）→ `doc-reviewer` で網羅性と ① の無断格下げがないことを検証する（ユーザー承認ゲートは設けない）。
+4. **受け入れテスト** — メインが ① のテストをパスに `acceptance` を含む場所へ書き、全件 red を確認して `acceptance.md` とともにコミットする。
+5. **実装（`steps/implement.md`）** — `implementer` が実装と単体テストを書く（Docker Sandboxes 導入時は `sandbox.sh` で VM 隔離実行、未導入時は Agent ツール + `acceptance-guard.sh`）。委譲プロンプトや文書に環境変数・secret の実値は書かない。
+6. **検証（`steps/verify.md`）** — メインが lint / 型チェック / 単体テスト / 受け入れテスト ① / ローカル確認 ② を実行。未達時はテスト失敗出力をそのまま渡さず、`design.md` の言葉に言い換えて 5 に戻す。
+   - **6a. ADR（任意）** — プロジェクトで `docs/adr/` を採用している場合、仕様の決定を ADR にまとめる。
+7. **レビュー（`steps/review.md`）** — `code-reviewer` 1 体が 6 観点（コーディング規約・秘匿値露出チェック含む）を確認。メインも既知の実値があれば差分を grep 確認する。実装不備による戻りの上限は 3 回。
+8. **コミット（`steps/finish.md`）** — メインが `commit-workflow` に従ってコミットする（承認は取らない。規約・push 確認は hook が担保）。
+9. **動作確認** — ③ の手動確認項目があればユーザーに依頼する。
+10. **PR** — `docs/**/impl.md` から `lint 化の候補` を集計して報告し、ADR 採用時は番号衝突を確認、申し送り issue があれば承認後に作成、push（hook で承認）して PR を作る（本文に `design.md` / `spec-design.html` / `acceptance.md` / `impl.md` へのリンクを入れる）。
 
 ## プロジェクトへの導入手順
 
@@ -120,7 +121,7 @@ cp ~/skills/scripts/sandbox.sh ~/skills/scripts/sandbox-skills.txt .claude/scrip
 # CLAUDE.md
 
 - 開発タスクは着手前に **`dev-workflow` スキル**を読んで従う
-- タスク文書（`design.md` / `acceptance.md` / `impl.md`）は **`task-docs` スキル**に従う
+- タスク文書（`design.md` / `impl.md` / `spec-design.html` / `acceptance.md`）は **`task-docs` スキル**に従う
 - コミットは **`commit-workflow` スキル**に従う
 - サブエージェントは `.claude/agents/` の 3 つ（`implementer` / `doc-reviewer` / `code-reviewer`）のみを使う
 ```

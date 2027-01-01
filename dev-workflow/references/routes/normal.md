@@ -6,17 +6,17 @@
 
 | 段階 | ID | ファイル |
 |---|---|---|
-| 0. 開始 / 1. 受け入れ要件 / 2. 受け入れテスト / 3. 方針 | `dev-step-start` / `dev-step-ac-doc` / `dev-step-ac-test` / `dev-step-plan` | `steps/prepare.md` |
-| 4. 実装 / 実装エージェントへの戻し方 | `dev-step-implement` / `dev-step-return` | `steps/implement.md` |
-| 5. 検証 / 5a. ADR(任意) | `dev-step-verify` / `dev-step-adr` | `steps/verify.md` |
-| 6. レビュー | `dev-step-review` | `steps/review.md` |
-| 7. コミット / 8. 動作確認 / 9. PR | `dev-step-commit` / `dev-step-manual-check` / `dev-step-pr` | `steps/finish.md` |
+| 0. 開始 / 1. 方針(設計) / 2. 仕様・設計レビュー(HTML) / 3. 受け入れ要件 / 4. 受け入れテスト | `dev-step-start` / `dev-step-plan` / `dev-step-spec-html` / `dev-step-ac-doc` / `dev-step-ac-test` | `steps/prepare.md` |
+| 5. 実装 / 実装エージェントへの戻し方 | `dev-step-implement` / `dev-step-return` | `steps/implement.md` |
+| 6. 検証 / 6a. ADR(任意) | `dev-step-verify` / `dev-step-adr` | `steps/verify.md` |
+| 7. レビュー | `dev-step-review` | `steps/review.md` |
+| 8. コミット / 9. 動作確認 / 10. PR | `dev-step-commit` / `dev-step-manual-check` / `dev-step-pr` | `steps/finish.md` |
 
 ## フロー
 
 ```
-0. 開始 → 1. 受け入れ要件 → 2. 受け入れテスト → 3. 方針 → 4. 実装 → 5. 検証 → 5a. ADR(任意) → 6. レビュー
-→ 7. コミット → 8. 動作確認 → 9. PR
+0. 開始 → 1. 方針(設計) → 2. 仕様・設計レビュー(HTML) → 3. 受け入れ要件 → 4. 受け入れテスト
+→ 5. 実装 → 6. 検証 → 6a. ADR(任意) → 7. レビュー → 8. コミット → 9. 動作確認 → 10. PR
 ```
 
-4〜6 は、指摘や未達があれば 4 に戻る。
+5〜7 は、指摘や未達があれば 5 に戻る。

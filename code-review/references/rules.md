@@ -3,17 +3,18 @@
 ## 位置づけ
 
 - [dev-step-review]・[dev-route-light]・[dev-route-ops]・[dev-route-ops-small] で、`code-reviewer`(サブエージェント 1 体)がこのチェックリストを使う
-- レビュアーはコードの author ではない(実装は implementer、運用ルートとその小さな修正ではメイン)。メインも acceptance.md と impl.md の author なので、レビューは別エージェントが行う
+- レビュアーはコードの author ではない(実装は implementer、運用ルートとその小さな修正ではメイン)。メインも acceptance.md・impl.md・spec-design.html(あれば)の author なので、レビューは別エージェントが行う
 - レビュアーは acceptance.md を読んでよい。受け入れ要件の抜けに気づくため。指摘は、メインが言い換えてから実装エージェントに渡す
 - 対象は working diff(コミット範囲を含む)。GitHub PR のレビューは公式 code-review プラグインを使う
 
 ## 読むもの [review-inputs]
 
 1. design.md(仕様・決定事項)
-2. acceptance.md(あれば。受け入れ要件)
-3. impl.md(構成・技術的判断・実装状況)
-4. 差分(`git diff <ベース>`)と、変更されたファイルの周辺
-5. プロジェクトで ADR 運用を採用している場合: `docs/adr/active/README.md`(有効な ADR の索引)と、差分に関係する ADR
+2. spec-design.html(あれば。ユーザー確認・承認用の仕様・設計統合ビュー)
+3. acceptance.md(あれば。受け入れ要件)
+4. impl.md(構成・技術的判断・実装状況)
+5. 差分(`git diff <ベース>`)と、変更されたファイルの周辺
+6. プロジェクトで ADR 運用を採用している場合: `docs/adr/active/README.md`(有効な ADR の索引)と、差分に関係する ADR
 
 ## 6 つの観点 [review-points]
 
@@ -37,6 +38,7 @@
 - impl.md の構成・モジュール分割と実物のずれ
 - impl.md の技術的判断と実装の食い違い
 - impl.md の実装状況と実物の食い違い
+- 差分に `spec-design.html` がある場合、`design.md` / `impl.md` との重大な乖離、ガードレール観点と `acceptance.md` / 受け入れテストの食い違い、`acceptance.md` の Given/When/Then 詳細やテストコード実装の混入、秘匿値の実値露出がないか
 
 ### 3. バグ・エッジケース(差分内)
 

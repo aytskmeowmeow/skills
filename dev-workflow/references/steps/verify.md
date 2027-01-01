@@ -1,6 +1,6 @@
-# 段階: 5. 検証・5a. ADR(任意)・バグ修正の再現
+# 段階: 6. 検証・6a. ADR(任意)・バグ修正の再現
 
-## 5. 検証 [dev-step-verify]
+## 6. 検証 [dev-step-verify]
 
 メインが実行する:
 
@@ -12,7 +12,7 @@
 
 未達は [dev-step-implement] に戻す。
 
-## 5a. ADR(任意) [dev-step-adr]
+## 6a. ADR(任意) [dev-step-adr]
 
 **プロジェクトで `docs/adr/` による ADR 運用を採用している場合のみ実施する。採用していない場合はこの段階をスキップする。**
 

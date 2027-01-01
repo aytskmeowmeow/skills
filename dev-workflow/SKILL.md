@@ -1,7 +1,7 @@
 ---
 name: dev-workflow
 description: |
-  開発フロー全体の規約。design.md → acceptance.md(受け入れ要件)→ 受け入れテスト → impl.md → 実装(受け入れ要件を隠した実装エージェント)→ 検証 → ADR(任意: docs/adr/ を採用している場合)→ レビュー → コミット → 動作確認 → PR の順に進める。スキル・hook・設定・ドキュメントだけを変え、アプリのコード・振る舞いに触れないタスクは運用ルート(acceptance.md を省き、メインが実装する)で進める。作業は原則メインが直接行い、サブエージェントに渡すのはコンテキストの隔離が必要な作業(実装、ドキュメントレビュー、コードレビュー)だけ。仕様の疑問はユーザーにエスカレーションし、決定は design.md に転記する。
+  開発フロー全体の規約。design.md → impl.md(方針・設計)→ spec-design.html(仕様・設計レビュー HTML・ユーザー承認)→ acceptance.md(受け入れ要件)→ 受け入れテスト → 実装(受け入れ要件を隠した実装エージェント)→ 検証 → ADR(任意: docs/adr/ を採用している場合)→ レビュー → コミット → 動作確認 → PR の順に進める。スキル・hook・設定・ドキュメントだけを変え、アプリのコード・振る舞いに触れないタスクは運用ルート(acceptance.md を省き、spec-design.html は任意、メインが実装する)で進める。作業は原則メインが直接行い、サブエージェントに渡すのはコンテキストの隔離が必要な作業(実装、ドキュメントレビュー、コードレビュー)だけ。仕様の疑問はユーザーにエスカレーションし、決定は design.md に転記する。
 
   TRIGGER: 機能追加・バグ修正・リファクタリング・PR レビュー対応など、コードやスキル・設定を変える開発タスクを受けたとき。「実装して」「進めて」「レビューまで回して」「PR 出して」等。タスクに着手する前に必ず読む。
 
@@ -40,11 +40,11 @@ description: |
 
 | 段階 | ID | ファイル |
 |---|---|---|
-| 0. 開始 / 1. 受け入れ要件 / 2. 受け入れテスト / 3. 方針 | `dev-step-start` / `dev-step-ac-doc` / `dev-step-ac-test` / `dev-step-plan` | `references/steps/prepare.md` |
-| 4. 実装 / 実装エージェントへの戻し方 | `dev-step-implement` / `dev-step-return` | `references/steps/implement.md` |
-| 5. 検証 / 5a. ADR(任意) / バグ修正の再現 | `dev-step-verify` / `dev-step-adr` / `dev-step-repro` | `references/steps/verify.md` |
-| 6. レビュー | `dev-step-review` | `references/steps/review.md` |
-| 7. コミット / 8. 動作確認 / 9. PR | `dev-step-commit` / `dev-step-manual-check` / `dev-step-pr` | `references/steps/finish.md` |
+| 0. 開始 / 1. 方針(設計) / 2. 仕様・設計レビュー(HTML) / 3. 受け入れ要件 / 4. 受け入れテスト | `dev-step-start` / `dev-step-plan` / `dev-step-spec-html` / `dev-step-ac-doc` / `dev-step-ac-test` | `references/steps/prepare.md` |
+| 5. 実装 / 実装エージェントへの戻し方 | `dev-step-implement` / `dev-step-return` | `references/steps/implement.md` |
+| 6. 検証 / 6a. ADR(任意) / バグ修正の再現 | `dev-step-verify` / `dev-step-adr` / `dev-step-repro` | `references/steps/verify.md` |
+| 7. レビュー | `dev-step-review` | `references/steps/review.md` |
+| 8. コミット / 9. 動作確認 / 10. PR | `dev-step-commit` / `dev-step-manual-check` / `dev-step-pr` | `references/steps/finish.md` |
 
 ## 実行手順 [dev-procedure]
 

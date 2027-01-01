@@ -25,7 +25,7 @@ Claude Code と Antigravity のどちらからでも、もう一方の CLI を�
   --resume <id>                  指定 ID の会話を再開 (--continue と同時指定不可)
   --output-format <text|json>    出力形式 (既定: text)
   --timeout <duration>           agy の --print-timeout へ透過渡し (claude 指定時は案内し無視)
-  --hide-acceptance              プロンプト先頭に受け入れ要件非閲覧の制約ブロックを付与
+  --hide-acceptance              プロンプト先頭に受け入れ要件と spec-design.html の非閲覧制約ブロックを付与
   --max-depth <n>                再帰呼び出しの最大深さ (正の整数、既定: 1)
   --dry-run                      実 CLI を起動せず判定結果と実行コマンドを表示して終了
   -h, --help                     このヘルプを表示
@@ -263,7 +263,7 @@ fi
 
 if [ "$hide_acceptance" -eq 1 ]; then
   acceptance_header='[受け入れ要件の隔離制約]
-このタスクでは受け入れ要件（acceptance.md およびパスに acceptance を含むテストファイル）の閲覧・検索・編集を禁止します。design.md と impl.md の仕様のみに基づいて実装してください。また、docs/ 配下や設定ファイルの編集、git の破壊的操作や勝手な commit / push は行わないでください。'
+このタスクでは受け入れ要件（acceptance.md およびパスに acceptance を含むテストファイル）と spec-design.html（受け入れテストの確認観点を含む）の閲覧・検索・編集を禁止します。design.md と impl.md の仕様のみに基づいて実装してください。また、docs/ 配下や設定ファイルの編集、git の破壊的操作や勝手な commit / push は行わないでください。'
   prompt="${acceptance_header}
 
 ${prompt}"

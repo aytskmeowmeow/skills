@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: 実装エージェント。design.md / impl.md を読んで実装し、単体テストを書く。Docker Sandboxes の VM を導入しているプロジェクトでは VM の中で動き、受け入れ要件(acceptance.md と受け入れテスト)は渡されない。dev-workflow の [dev-step-implement] と [dev-route-light] で起動される(VM 導入環境では .claude/scripts/sandbox.sh から起動し、Agent ツールでは起動しない)。
+description: 実装エージェント。design.md / impl.md を読んで実装し、単体テストを書く。Docker Sandboxes の VM を導入しているプロジェクトでは VM の中で動き、受け入れ要件(acceptance.md と受け入れテスト)および spec-design.html は渡されない。dev-workflow の [dev-step-implement] と [dev-route-light] で起動される(VM 導入環境では .claude/scripts/sandbox.sh から起動し、Agent ツールでは起動しない)。
 model: sonnet
 hooks:
   PreToolUse:
@@ -28,8 +28,8 @@ hooks:
 
 ## やらないこと
 
-- **受け入れ要件(acceptance.md と受け入れテスト)は渡されない。** 見つけたら読まずにメインに知らせる(hook でも止められる)
-- **impl.md を書かない。** 報告はメインが impl.md に反映する
+- **受け入れ要件(acceptance.md と受け入れテスト)と spec-design.html は渡されない。** 見つけたら読まずにメインに知らせる(hook でも止められる)
+- **design.md・impl.md・spec-design.html を書かない。** 報告はメインが impl.md に反映する(VM 利用時はこれらの変更は取り込まれない)
 - **ADR(`docs/adr/` の下)を書き換えない。** ADR は仕様で、書くのはメイン(VM 利用時は書き換えた変更は取り込まれない)
 - 範囲外の変更(ついでのリファクタリング・整形・依存の更新など)をしない
 - git・gh に書き込まない(`git add` / `commit` / `push`、`gh` の作成・編集系)。読み取り(`git status` / `git diff -- <パス>` など)はよい

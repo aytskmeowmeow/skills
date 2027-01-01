@@ -10,8 +10,8 @@
 
 | スキル | 説明 |
 |--------|------|
-| [`dev-workflow`](./dev-workflow/SKILL.md) | ルーター + playbook 分割型の開発フロー規約 — 原則メインが直接作業し、コンテキスト隔離が必要な 3 作業（実装・ドキュメントレビュー・コードレビュー）のみ委譲する。4 ルート（通常 / 軽量 / 運用 / 運用小修正）、受け入れ要件の隔離、バグ修正の再現、任意の ADR 運用に対応 |
-| [`task-docs`](./task-docs/SKILL.md) | `design.md`（仕様・決定）・`acceptance.md`（受け入れ要件、実装者には非公開）・`impl.md`（方針・現在地・レビュー記録）の 3 文書規約。秘匿値の記載禁止、ドキュメントレビューの契機、任意の ADR（`docs/adr/`）運用を定める |
+| [`dev-workflow`](./dev-workflow/SKILL.md) | ルーター + playbook 分割型の開発フロー規約 — 原則メインが直接作業し、コンテキスト隔離が必要な 3 作業（実装・ドキュメントレビュー・コードレビュー）のみ委譲する。4 ルート（通常 / 軽量 / 運用 / 運用小修正）、HTML（`spec-design.html`）での仕様・設計一括承認、受け入れ要件の隔離、バグ修正の再現、任意の ADR 運用に対応 |
+| [`task-docs`](./task-docs/SKILL.md) | `design.md`（仕様・決定）・`impl.md`（方針・設計・現在地・レビュー記録）・`spec-design.html`（図解・ガードレール観点付きユーザー承認用統合 HTML、実装者には非公開）・`acceptance.md`（受け入れ要件、実装者には非公開）の文書規約。秘匿値の記載禁止、ドキュメントレビューの契機、任意の ADR（`docs/adr/`）運用を定める |
 | [`code-review`](./code-review/SKILL.md) | 単一レビュアー向けの 6 観点チェックリスト — (1) 外部仕様遵守 / (2) impl.md との整合 / (3) バグ・エッジケース / (4) デグレ影響 / (5) 保守性・可読性・秘匿値露出 / (6) lint 未検出のコーディング規約 |
 | [`commit-workflow`](./commit-workflow/SKILL.md) | Git コミット作成のワークフローを強制する — 意味単位での分割、一時ファイル（`git commit -F`）を使った「英語サマリ → 空行 → 日本語詳細」形式、フッターおよびコミットタイミングの規約 |
 | [`ts-type-safety`](./ts-type-safety/SKILL.md) | TypeScript のコーディング規約を強制する — `as` キャスト・`any`・`@ts-ignore` を禁止し、安全な代替手段を提供する |

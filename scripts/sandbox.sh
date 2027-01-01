@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # implementer を Docker Sandboxes の VM で動かす汎用スクリプト。
 #
-# VM には、受け入れ要件(パスに "acceptance" を含むファイル。.claude/hooks/ の下は除かない)を
-# 除いた作業場所だけをマウントする。作業場所は今の作業ツリーから書き出し、元のリポジトリの
+# VM には、受け入れ要件(パスに "acceptance" を含むファイル。.claude/hooks/ の下は除かない)と
+# spec-design.html(受け入れテストの確認観点を含む)を除いた作業場所だけをマウントする。作業場所は今の作業ツリーから書き出し、元のリポジトリの
 # 履歴は渡さない。
 #
 # 差分を取るための git(スナップショット)はマウントの外の <タスク>/git に置き、ホストの git が
@@ -30,7 +30,7 @@ usage() {
 
   create   <タスク>                       VM を作り、必要に応じてランタイムを入れ、GitHub への通信を止める
   recreate <タスク>                       壊れた VM だけを消して create し直す(置き場所と記録は残す)
-  prepare  <タスク> [--force]             今の作業ツリーから受け入れ要件を除いて作業場所に書き出す。
+  prepare  <タスク> [--force]             今の作業ツリーから受け入れ要件と spec-design.html を除いて作業場所に書き出す。
                                           取り込んでいない implementer の変更があれば止まる(--force で捨てる)
   run      <タスク> <プロンプトのファイル> [--continue]
                                           VM の中で implementer を動かし、報告を標準出力に出す。
@@ -113,14 +113,14 @@ is_forbidden_path() {
   # ホスト(macOS)のファイルシステムは大文字小文字を区別しないので、すべて小文字にしてから比べる
   local lower name
   lower="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
-  case "$lower" in *acceptance*) return 0 ;; esac
+  case "$lower" in *acceptance* | *spec-design.html) return 0 ;; esac
   case "/$lower" in */.claude/*) return 0 ;; esac
   name="${lower##*/}"
   case "$name" in claude.md | claude.local.md) return 0 ;; esac
   [ "$lower" = ".mcp.json" ] && return 0
   case "$lower" in
     docs/adr/*) return 0 ;;
-    docs/*) case "$name" in design.md | acceptance.md | impl.md) return 0 ;; esac ;;
+    docs/*) case "$name" in design.md | acceptance.md | impl.md | spec-design.html) return 0 ;; esac ;;
   esac
   return 1
 }
@@ -266,8 +266,8 @@ cmd_prepare() {
   rm -f "$base_dir/base"
   # VM がマウントしているディレクトリ自体は消さず、中身だけを入れ替える
   find "$ws" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
-  # 受け入れ要件を除いて書き出す。.claude/hooks/ は acceptance-guard.sh を含むので別に書き出す
-  git -C "$repo" archive "$tree" -- . ':(exclude,icase)*acceptance*' | tar -x -C "$ws"
+  # 受け入れ要件と spec-design.html を除いて書き出す。.claude/hooks/ は acceptance-guard.sh を含むので別に書き出す
+  git -C "$repo" archive "$tree" -- . ':(exclude,icase)*acceptance*' ':(exclude,icase)*spec-design.html' | tar -x -C "$ws"
   if [ -n "$(git -C "$repo" ls-tree -d "$tree" .claude/hooks)" ]; then
     git -C "$repo" archive "$tree" -- .claude/hooks | tar -x -C "$ws"
   fi
