@@ -1,6 +1,6 @@
-# 段階: 4. 実装
+# 段階: 5. 実装
 
-## 4. 実装 [dev-step-implement]
+## 5. 実装 [dev-step-implement]
 
 `implementer` に渡す。
 
@@ -13,7 +13,7 @@
 3. 委譲プロンプトを `~/.cache/claude-sandbox/<タスク>/prompt.md` に書き(リポジトリの中に書くと、次の prepare で作業場所に書き出される)、`sandbox.sh run <タスク> <そのファイル>` を Bash のバックグラウンドで動かす。標準出力が implementer の報告
 4. `sandbox.sh collect <タスク>` で変更を作業ツリーに取り込む
    - run の間、メインは implementer の範囲のファイルを変えない。同じ箇所を変えると collect が衝突で止まる(何も取り込まない)。prepare は、取り込んでいない変更があれば止まる(`--force` で捨てる)
-   - 次のどれかに触れる変更が 1 つでもあれば、collect は何も取り込まない: 受け入れ要件のパス、どの階層の `.claude/`・`CLAUDE.md`・`CLAUDE.local.md`、ルートの `.mcp.json`、`docs/` の下の design.md・acceptance.md・impl.md、`docs/adr/` の下(ADR)、シンボリックリンク。拒まれたら、prepare せずに `run --continue` で implementer にその変更を戻させてから collect し直す
+   - 次のどれかに触れる変更が 1 つでもあれば、collect は何も取り込まない: 受け入れ要件のパス、どの階層の `.claude/`・`CLAUDE.md`・`CLAUDE.local.md`、ルートの `.mcp.json`、`docs/` の下の design.md・acceptance.md・impl.md・spec-design.html、`docs/adr/` の下(ADR)、シンボリックリンク。拒まれたら、prepare せずに `run --continue` で implementer にその変更を戻させてから collect し直す
 5. PR がマージされたら `sandbox.sh rm <タスク>`。VM が壊れたら `sandbox.sh recreate <タスク>`(VM だけを作り直す。VM の中の会話は消えるので、次の run は `--continue` を付けずに引き継ぐ)
 
 ### サブエージェントツールでの起動(VM 未導入の環境)

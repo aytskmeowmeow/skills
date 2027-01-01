@@ -7,17 +7,17 @@
 | 段階 | ID | ファイル |
 |---|---|---|
 | バグ修正の再現(バグ修正のとき) | `dev-step-repro` | `steps/verify.md` |
-| 検証 | `dev-route-ops-flow` の「検証」と、「ユーザーの環境でしか確かめられない確認」「検証:」の箇条(5. 検証の 1 を使う場合は `dev-step-verify` も) | `routes/ops.md`(`steps/verify.md`) |
-| 6. レビュー | `dev-step-review` | `steps/review.md` |
-| 7. コミット | `dev-step-commit` | `steps/finish.md` |
+| 検証 | `dev-route-ops-flow` の「検証」と、「ユーザーの環境でしか確かめられない確認」「検証:」の箇条(6. 検証の 1 を使う場合は `dev-step-verify` も) | `routes/ops.md`(`steps/verify.md`) |
+| 7. レビュー | `dev-step-review` | `steps/review.md` |
+| 8. コミット | `dev-step-commit` | `steps/finish.md` |
 
 ## フロー
 
 ```
 バグ修正なら、再現の手順を impl.md に書き、失敗を確かめる([dev-step-repro])
 → メインが直す → 検証([dev-route-ops-flow] と同じ。バグ修正なら、同じ再現の手順も流す)
-→ 6. レビュー(code-reviewer)
-→ 7. コミット
+→ 7. レビュー(code-reviewer)
+→ 8. コミット
 → push(既存の PR がある場合。push 確認 hook でユーザーが承認する)
 ```
 

@@ -7,20 +7,20 @@
 | 段階 | ID | ファイル |
 |---|---|---|
 | バグ修正の再現(バグ修正のとき) | `dev-step-repro` | `steps/verify.md` |
-| 4. 実装 / 実装エージェントへの戻し方 | `dev-step-implement` / `dev-step-return` | `steps/implement.md` |
-| 5. 検証 | `dev-step-verify` | `steps/verify.md` |
-| 6. レビュー | `dev-step-review` | `steps/review.md` |
-| 7. コミット / 8. 動作確認(③ に関わるときだけ) | `dev-step-commit` / `dev-step-manual-check` | `steps/finish.md` |
+| 5. 実装 / 実装エージェントへの戻し方 | `dev-step-implement` / `dev-step-return` | `steps/implement.md` |
+| 6. 検証 | `dev-step-verify` | `steps/verify.md` |
+| 7. レビュー | `dev-step-review` | `steps/review.md` |
+| 8. コミット / 9. 動作確認(③ に関わるときだけ) | `dev-step-commit` / `dev-step-manual-check` | `steps/finish.md` |
 
 ## フロー
 
 ```
 メインが軽量ルートに乗せると判断し、impl.md に 1 行残す
 → バグ修正なら、再現の手順を impl.md に書き、失敗を確かめる([dev-step-repro])
-→ 4. 実装(implementer。隔離を保つため、メインは書かない)
-→ 5. 検証(バグ修正なら、同じ再現の手順も流す)
-→ 6. レビュー(code-reviewer)
-→ 7. コミット
+→ 5. 実装(implementer。隔離を保つため、メインは書かない)
+→ 6. 検証(バグ修正なら、同じ再現の手順も流す)
+→ 7. レビュー(code-reviewer)
+→ 8. コミット
 → push(PR レビュー対応のように既存の PR がある場合。push 確認 hook でユーザーが承認する)
 ```
 
