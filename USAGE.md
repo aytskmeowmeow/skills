@@ -10,13 +10,13 @@ This repository provides a lean, token- and time-efficient AI agent development 
   - [`code-review`](./code-review/SKILL.md) — 6-point checklist executed by a single reviewer
   - [`commit-workflow`](./commit-workflow/SKILL.md) — semantic-unit commits via `git commit -F`
 - **Subagents ([`agents/`](./agents/))**
-  - `implementer` (Sonnet) — writes implementation & unit tests without seeing `acceptance.md` or acceptance tests
+  - `implementer` (Sonnet) — writes implementation & unit tests without seeing `acceptance.md`, acceptance tests, or `spec-design.html`
   - `doc-reviewer` (Opus) — reviews `impl.md`, `spec-design.html`, and `acceptance.md` against `design.md` (`reviewer != author`)
   - `code-reviewer` (Opus) — runs the 6-point checklist in a single agent pass
 - **Hooks ([`hooks/`](./hooks/)) & Sandbox ([`scripts/`](./scripts/))**
-  - `acceptance-guard.sh` — PreToolUse hook attached to `implementer` to block reading/searching acceptance criteria and acceptance tests
+  - `acceptance-guard.sh` — PreToolUse hook attached to `implementer` to block reading/searching acceptance criteria, acceptance tests, and `spec-design.html`
   - `heading-id-check.sh` — PostToolUse / PreToolUse hook that validates cross-file heading IDs (`[dev-*]`, `[docs-*]`, `[review-*]`, `[commit-*]`)
-  - `sandbox.sh` + `sandbox-skills.txt` — runs `implementer` inside a disposable Docker Sandboxes VM with acceptance files stripped out
+  - `sandbox.sh` + `sandbox-skills.txt` — runs `implementer` inside a disposable Docker Sandboxes VM with acceptance files and `spec-design.html` stripped out
 
 ## Core Design Principles
 
@@ -59,8 +59,8 @@ flowchart TD
 
 0. **Start (`steps/prepare.md`)** — Create `docs/issues/<num>-<slug>/` (or `docs/<slug>/`), draft `design.md` with the user, and fix external contracts (API schema, UI interactions, CLI I/O). If the project uses ADRs, read `docs/adr/active/README.md`.
 1. **Plan (design)** — Main writes `impl.md` (structure, data/state design, flows, technical decisions) and runs `doc-reviewer`.
-2. **Spec & design review (HTML)** — Main generates a standalone `spec-design.html` integrating `design.md`, `impl.md`, and all ADR candidates/impacts with inline SVG diagrams; runs `doc-reviewer`; waits for user approval (the single approval gate). On approval, updates `design.md` to `承認済み(YYYY-MM-DD)`, syncs `spec-design.html`, and commits all three.
-3. **Acceptance criteria** — Main drafts `acceptance.md` from the approved `design.md` (tagging each AC as ① automated test / ② local check / ③ user manual check) and runs `doc-reviewer` for coverage verification (no separate user approval gate).
+2. **Spec & design review (HTML)** — Main generates a standalone `spec-design.html` integrating `design.md`, `impl.md`, all ADR candidates/impacts, and guardrail checkpoints (what acceptance tests will verify, ①/②/③, ADR links, coverage limits) with inline SVG diagrams; runs `doc-reviewer`; waits for user approval (the single approval gate; hidden from `implementer`). On approval, updates `design.md` to `承認済み(YYYY-MM-DD)`, syncs `spec-design.html`, and commits all three.
+3. **Acceptance criteria** — Main drafts `acceptance.md` from the approved `design.md` and `spec-design.html` guardrail checkpoints (tagging each AC as ① automated test / ② local check / ③ user manual check) and runs `doc-reviewer` for coverage verification (no separate user approval gate, no silent downgrade of ①).
 4. **Acceptance tests** — Main writes ① tests under paths containing `acceptance`, confirms all fail (red), and commits them along with `acceptance.md`.
 5. **Implementation (`steps/implement.md`)** — `implementer` implements the scoped items and unit tests (ideally in a Docker Sandboxes VM via `sandbox.sh`, or via Agent tool guarded by `acceptance-guard.sh`).
 6. **Verification (`steps/verify.md`)** — Main runs lint, typecheck, unit tests, acceptance tests (①), and local checks (②). Failures are translated into `design.md` terms before returning to step 5 (never leak test messages or `acceptance.md`).

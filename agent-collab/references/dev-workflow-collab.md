@@ -57,7 +57,7 @@ bash <skill-dir>/scripts/peer.sh \
   - 初回起動時に `--output-format json`（または記録された会話）でセッション/会話 ID を控え、修正ループでは `--resume <id>`（または同一作業ディレクトリで直前会話が確実なら `--continue`）を使う
   - コンテキストが膨らんだ場合は成果と未完了を報告させ、新規会話で引き継ぐ
 - **プロンプトに含めるもの**:
-  1. `design.md` と `impl.md` のパスと「まず読むこと」（**`acceptance.md` と受け入れテストのパスは書かない**）
+  1. `design.md` と `impl.md` のパスと「まず読むこと」（**`acceptance.md`・受け入れテスト・`spec-design.html` のパスは書かない**）
   2. 今回の実装範囲（`impl.md` の実装状況の項目）と、範囲外の変更をしないこと
   3. プロジェクトのコーディング規約スキル（`ts-type-safety` / `neverthrow-coding-rules` / `function-signature-typing` 等）の読み込み指示
   4. `impl.md`・`design.md`・`spec-design.html`・`docs/adr/`・設定ファイル（`.claude/`・`.agents/`・`CLAUDE.md`・`AGENTS.md`）は編集しないこと、git 書き込みをしないこと
@@ -82,7 +82,7 @@ bash <skill-dir>/scripts/peer.sh \
 
 ### 受け入れ要件隔離に関する重要な注意
 
-- `peer.sh --hide-acceptance` はプロンプト先頭に受け入れ要件非閲覧の厳守ブロックを自動付与するが、Docker Sandboxes（`sandbox.sh`）のような OS レベルのファイル除外や、Claude Code の `implementer` frontmatter に登録する `acceptance-guard.sh` hook のようなサブエージェント単位の機械的ブロックは効かない場合がある
+- `peer.sh --hide-acceptance` はプロンプト先頭に受け入れ要件と `spec-design.html` の非閲覧厳守ブロックを自動付与するが、Docker Sandboxes（`sandbox.sh`）のような OS レベルのファイル除外や、Claude Code の `implementer` frontmatter に登録する `acceptance-guard.sh` hook のようなサブエージェント単位の機械的ブロックは効かない場合がある
 - **強い隔離が必要な通常フローのタスク**では、Docker Sandboxes 導入プロジェクトなら `sandbox.sh`（VM 隔離）を優先する
 - `peer.sh --mode edit --hide-acceptance` でクロス実装を行った場合、メインは実行完了後に**必ず**以下を確認する:
   1. `git status` と `git diff --name-only` で、パスに `acceptance` を含むファイル、`docs/` 配下（`design.md` / `spec-design.html` / `acceptance.md` / `impl.md` / `docs/adr/`）、`.claude/`・`.agents/`・`CLAUDE.md`・`AGENTS.md`・`.mcp.json` が変更されていないこと
@@ -90,9 +90,9 @@ bash <skill-dir>/scripts/peer.sh \
 
 ### 検証未達・レビュー指摘の戻し方
 
-メインが受け入れテストの失敗出力や `acceptance.md` の文面をそのままピアへ渡してはならない。`dev-workflow` の [dev-step-return] と同じく、**必ず `design.md` の言葉に言い換えてから**プロンプトファイルに書いて渡す:
+メインが受け入れテストの失敗出力や `acceptance.md` の文面、`spec-design.html` のガードレール観点をそのままピアへ渡してはならない。`dev-workflow` の [dev-step-return] と同じく、**必ず `design.md` の言葉に言い換えてから**プロンプトファイルに書いて渡す:
 
-- 渡さないもの: テストの失敗メッセージ（期待値・実際の値）、受け入れテストコード、`acceptance.md` の引用
+- 渡さないもの: テストの失敗メッセージ（期待値・実際の値）、受け入れテストコード、`acceptance.md` の引用、`spec-design.html` のガードレール観点
 - 渡すもの: 「`design.md` の `<節>` の `<要件>` が満たされていない。`<観測された振る舞い>` になっている」
 
 ## 4. セカンドオピニオン（フロー外の任意相談）

@@ -10,13 +10,13 @@
   - [`code-review`](./code-review/SKILL.md) — 単一レビュアー向けの 6 観点チェックリスト
   - [`commit-workflow`](./commit-workflow/SKILL.md) — `git commit -F` による意味単位分割コミット規約
 - **サブエージェント（[`agents/`](./agents/)）**
-  - `implementer`（Sonnet）— `acceptance.md` と受け入れテストを見ずに実装・単体テストを行う
+  - `implementer`（Sonnet）— `acceptance.md`・受け入れテスト・`spec-design.html` を見ずに実装・単体テストを行う
   - `doc-reviewer`（Opus）— メインが書いた `impl.md` / `spec-design.html` / `acceptance.md` を `design.md` と突き合わせてレビューする（reviewer != author）
   - `code-reviewer`（Opus）— 1 体で 6 観点チェックリストを全部見る
 - **hooks（[`hooks/`](./hooks/)）とサンドボックス（[`scripts/`](./scripts/)）**
-  - `acceptance-guard.sh` — `implementer` 専用の PreToolUse hook。受け入れ要件・受け入れテストの閲覧・検索を機械的に止める
+  - `acceptance-guard.sh` — `implementer` 専用の PreToolUse hook。受け入れ要件・受け入れテスト・`spec-design.html` の閲覧・検索を機械的に止める
   - `heading-id-check.sh` — PostToolUse / PreToolUse hook。ファイルをまたぐ見出し ID（`[dev-*]` 等）の重複・参照切れを自動検知する
-  - `sandbox.sh` + `sandbox-skills.txt` — `implementer` を使い捨ての Docker Sandboxes VM 内で動かし、受け入れ要件を除いた作業場所だけを渡す
+  - `sandbox.sh` + `sandbox-skills.txt` — `implementer` を使い捨ての Docker Sandboxes VM 内で動かし、受け入れ要件と `spec-design.html` を除いた作業場所だけを渡す
 
 ## 旧ワークフローからの主な改善点
 
@@ -59,8 +59,8 @@ flowchart TD
 
 0. **開始（`steps/prepare.md`）** — `docs/issues/<番号>-<slug>/`（または `docs/<slug>/`）を作り、ユーザーと `design.md` を作成。外から見た契約（API スキーマ・画面操作・CLI 入出力など）を実装前に決める。ADR 運用を採用している場合は `docs/adr/active/README.md` を確認する。
 1. **方針（設計）** — メインが `impl.md`（構成・データ/状態設計・フロー・技術的判断）を書き、`doc-reviewer` レビューを受ける。
-2. **仕様・設計レビュー（HTML）** — メインが `design.md`・`impl.md`・ADR 候補/影響を統合・図解（インライン SVG）した単一スタンドアロン HTML `spec-design.html` を生成し、`doc-reviewer` レビュー後にユーザー承認を得る（承認ゲートはここだけ）。承認されたら `design.md` を `承認済み(YYYY-MM-DD)` に更新し、`spec-design.html` を同期して 3 ファイルをコミットする。
-3. **受け入れ要件** — メインが承認済みの `design.md` から `acceptance.md` を起案（各 AC に ① 自動テスト / ② ローカル確認 / ③ ユーザー手動確認 を付与）→ `doc-reviewer` で網羅性を検証する（ユーザー承認ゲートは設けない）。
+2. **仕様・設計レビュー（HTML）** — メインが `design.md`・`impl.md`・ADR 候補/影響・ガードレール（受け入れテストで確認する観点・確認区分 ①/②/③・ADR 対応・カバー限界）を統合・図解（インライン SVG）した単一スタンドアロン HTML `spec-design.html` を生成し、`doc-reviewer` レビュー後にユーザー承認を得る（承認ゲートはここだけ。`implementer` には非公開）。承認されたら `design.md` を `承認済み(YYYY-MM-DD)` に更新し、`spec-design.html` を同期して 3 ファイルをコミットする。
+3. **受け入れ要件** — メインが承認済みの `design.md` と `spec-design.html` のガードレール観点から `acceptance.md` を起案（各 AC に ① 自動テスト / ② ローカル確認 / ③ ユーザー手動確認 を付与）→ `doc-reviewer` で網羅性と ① の無断格下げがないことを検証する（ユーザー承認ゲートは設けない）。
 4. **受け入れテスト** — メインが ① のテストをパスに `acceptance` を含む場所へ書き、全件 red を確認して `acceptance.md` とともにコミットする。
 5. **実装（`steps/implement.md`）** — `implementer` が実装と単体テストを書く（Docker Sandboxes 導入時は `sandbox.sh` で VM 隔離実行、未導入時は Agent ツール + `acceptance-guard.sh`）。委譲プロンプトや文書に環境変数・secret の実値は書かない。
 6. **検証（`steps/verify.md`）** — メインが lint / 型チェック / 単体テスト / 受け入れテスト ① / ローカル確認 ② を実行。未達時はテスト失敗出力をそのまま渡さず、`design.md` の言葉に言い換えて 5 に戻す。
