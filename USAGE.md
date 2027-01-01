@@ -6,12 +6,12 @@ This repository provides a lean, token- and time-efficient AI agent development 
 
 - **Skills**
   - [`dev-workflow`](./dev-workflow/SKILL.md) — router + playbook-based workflow procedures (4 routes, step files loaded on demand)
-  - [`task-docs`](./task-docs/SKILL.md) — `design.md` / `acceptance.md` / `impl.md` conventions, secret-value hygiene, and optional ADR (`docs/adr/`) rules
+  - [`task-docs`](./task-docs/SKILL.md) — `design.md` / `impl.md` / `spec-design.html` / `acceptance.md` conventions, secret-value hygiene, and optional ADR (`docs/adr/`) rules
   - [`code-review`](./code-review/SKILL.md) — 6-point checklist executed by a single reviewer
   - [`commit-workflow`](./commit-workflow/SKILL.md) — semantic-unit commits via `git commit -F`
 - **Subagents ([`agents/`](./agents/))**
   - `implementer` (Sonnet) — writes implementation & unit tests without seeing `acceptance.md` or acceptance tests
-  - `doc-reviewer` (Opus) — reviews `acceptance.md` and `impl.md` against `design.md` (`reviewer != author`)
+  - `doc-reviewer` (Opus) — reviews `impl.md`, `spec-design.html`, and `acceptance.md` against `design.md` (`reviewer != author`)
   - `code-reviewer` (Opus) — runs the 6-point checklist in a single agent pass
 - **Hooks ([`hooks/`](./hooks/)) & Sandbox ([`scripts/`](./scripts/))**
   - `acceptance-guard.sh` — PreToolUse hook attached to `implementer` to block reading/searching acceptance criteria and acceptance tests
@@ -32,10 +32,10 @@ This repository provides a lean, token- and time-efficient AI agent development 
 
 ```mermaid
 flowchart TD
-    User["👤 User<br/>・decides specs & approves acceptance.md<br/>・manual checks (③) & push approval"]
-    Main["🎯 Main Claude<br/>・research, design.md, acceptance.md, acceptance tests, impl.md<br/>・verification, commits, PR<br/>・direct implementation on ops routes"]
+    User["👤 User<br/>・decides specs & approves spec-design.html<br/>・manual checks (③) & push approval"]
+    Main["🎯 Main Claude<br/>・research, design.md, impl.md, spec-design.html, acceptance.md, acceptance tests<br/>・verification, commits, PR<br/>・direct implementation on ops routes"]
     Impl["🛠 implementer (Sonnet)<br/>・VM sandbox / acceptance-guard hook<br/>・reads design.md & impl.md only<br/>・writes code & unit tests"]
-    DocRev["📑 doc-reviewer (Opus)<br/>・fresh per run (reviewer != author)<br/>・checks acceptance.md & impl.md"]
+    DocRev["📑 doc-reviewer (Opus)<br/>・fresh per run (reviewer != author)<br/>・checks impl.md, spec-design.html & acceptance.md"]
     CodeRev["✅ code-reviewer (Opus)<br/>・fresh per run, single agent<br/>・6-point checklist + lint candidates"]
 
     User <--> Main
@@ -50,24 +50,25 @@ flowchart TD
 
 | Route | Playbook | When to Use | What Changes |
 |---|---|---|---|
-| **Normal flow** | `routes/normal.md` | New feature/bug task touching app code or behavior | Full flow: `design.md` → `acceptance.md` → red acceptance tests → `impl.md` → `implementer` → verify → optional ADR → `code-reviewer` → commit → manual check → PR |
+| **Normal flow** | `routes/normal.md` | New feature/bug task touching app code or behavior | Full flow: `design.md` → `impl.md` → `spec-design.html` (user approval) → `acceptance.md` → red acceptance tests → `implementer` → verify → optional ADR → `code-reviewer` → commit → manual check → PR |
 | **Light route** | `routes/light.md` | Small fix touching app code/behavior without spec changes (e.g., PR review fixes) | Skips doc review; bug fixes reproduce failure first; still uses `implementer` + verify + `code-reviewer` |
-| **Ops route** | `routes/ops.md` | New task touching only skills, hooks, docs, or non-behavioral configs | Skips `acceptance.md` & acceptance tests; main agent implements directly; still runs doc review & `code-reviewer` |
+| **Ops route** | `routes/ops.md` | New task touching only skills, hooks, docs, or non-behavioral configs | Skips `acceptance.md` & acceptance tests (`spec-design.html` optional); main agent implements directly; still runs doc review & `code-reviewer` |
 | **Ops small fix** | `routes/ops-small.md` | Small fix not touching app code/behavior or specs (including acceptance-test-only fixes) | Main agent fixes directly (reproduces first if bug) → verify → `code-reviewer` → commit |
 
 ## Typical Normal-Flow Session
 
 0. **Start (`steps/prepare.md`)** — Create `docs/issues/<num>-<slug>/` (or `docs/<slug>/`), draft `design.md` with the user, and fix external contracts (API schema, UI interactions, CLI I/O). If the project uses ADRs, read `docs/adr/active/README.md`.
-1. **Acceptance criteria** — Main drafts `acceptance.md` (tagging each AC as ① automated test / ② local check / ③ user manual check), runs `doc-reviewer`, and waits for user approval.
-2. **Acceptance tests** — Main writes ① tests under paths containing `acceptance`, confirms all fail (red), and commits them along with `design.md` and `acceptance.md`.
-3. **Plan** — Main writes `impl.md`, runs `doc-reviewer`, fixes findings, and commits `impl.md`.
-4. **Implementation (`steps/implement.md`)** — `implementer` implements the scoped items and unit tests (ideally in a Docker Sandboxes VM via `sandbox.sh`, or via Agent tool guarded by `acceptance-guard.sh`).
-5. **Verification (`steps/verify.md`)** — Main runs lint, typecheck, unit tests, acceptance tests (①), and local checks (②). Failures are translated into `design.md` terms before returning to step 4 (never leak test messages or `acceptance.md`).
-   - **5a. ADR (optional)** — If the project uses `docs/adr/`, main records spec decisions as ADRs before code review.
-6. **Code review (`steps/review.md`)** — Single `code-reviewer` runs all 6 points (including coding conventions and secret-value exposure). Main also greps for any known secret values. Loop limit is 3 returns for implementation defects.
-7. **Commit (`steps/finish.md`)** — Main commits via `commit-workflow` (no user confirmation needed for commits; hooks enforce commit rules and push approval).
-8. **Manual check** — Ask the user to verify ③ items (if any).
-9. **PR** — Report accumulated `lint 化の候補` across `docs/**/impl.md`, check ADR numbering if applicable, create follow-up issues with approval, push (approved via hook), and open the PR.
+1. **Plan (design)** — Main writes `impl.md` (structure, data/state design, flows, technical decisions) and runs `doc-reviewer`.
+2. **Spec & design review (HTML)** — Main generates a standalone `spec-design.html` integrating `design.md`, `impl.md`, and all ADR candidates/impacts with inline SVG diagrams; runs `doc-reviewer`; waits for user approval (the single approval gate). On approval, updates `design.md` to `承認済み(YYYY-MM-DD)`, syncs `spec-design.html`, and commits all three.
+3. **Acceptance criteria** — Main drafts `acceptance.md` from the approved `design.md` (tagging each AC as ① automated test / ② local check / ③ user manual check) and runs `doc-reviewer` for coverage verification (no separate user approval gate).
+4. **Acceptance tests** — Main writes ① tests under paths containing `acceptance`, confirms all fail (red), and commits them along with `acceptance.md`.
+5. **Implementation (`steps/implement.md`)** — `implementer` implements the scoped items and unit tests (ideally in a Docker Sandboxes VM via `sandbox.sh`, or via Agent tool guarded by `acceptance-guard.sh`).
+6. **Verification (`steps/verify.md`)** — Main runs lint, typecheck, unit tests, acceptance tests (①), and local checks (②). Failures are translated into `design.md` terms before returning to step 5 (never leak test messages or `acceptance.md`).
+   - **6a. ADR (optional)** — If the project uses `docs/adr/`, main records spec decisions as ADRs before code review.
+7. **Code review (`steps/review.md`)** — Single `code-reviewer` runs all 6 points (including coding conventions and secret-value exposure). Main also greps for any known secret values. Loop limit is 3 returns for implementation defects.
+8. **Commit (`steps/finish.md`)** — Main commits via `commit-workflow` (no user confirmation needed for commits; hooks enforce commit rules and push approval).
+9. **Manual check** — Ask the user to verify ③ items (if any).
+10. **PR** — Report accumulated `lint 化の候補` across `docs/**/impl.md`, check ADR numbering if applicable, create follow-up issues with approval, push (approved via hook), and open the PR (linking `design.md`, `spec-design.html`, `acceptance.md`, and `impl.md`).
 
 ## Project Setup Checklist
 
@@ -120,7 +121,7 @@ cp ~/skills/scripts/sandbox.sh ~/skills/scripts/sandbox-skills.txt .claude/scrip
 # CLAUDE.md
 
 - 開発タスクは着手前に **`dev-workflow` スキル**を読んで従う
-- タスク文書（`design.md` / `acceptance.md` / `impl.md`）は **`task-docs` スキル**に従う
+- タスク文書（`design.md` / `impl.md` / `spec-design.html` / `acceptance.md`）は **`task-docs` スキル**に従う
 - コミットは **`commit-workflow` スキル**に従う
 - サブエージェントは `.claude/agents/` の 3 つ（`implementer` / `doc-reviewer` / `code-reviewer`）のみを使う
 ```

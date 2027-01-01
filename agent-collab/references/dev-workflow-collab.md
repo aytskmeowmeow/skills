@@ -6,13 +6,13 @@
 
 ## 1. クロスドキュメントレビュー（`doc-reviewer` 相当）
 
-メインが書いた `acceptance.md` または `impl.md` を、異プラットフォーム・異モデルのピアにレビューさせる。
+メインが書いた `impl.md`・`spec-design.html`・`acceptance.md` を、異プラットフォーム・異モデルのピアにレビューさせる。
 
 - **モード**: `--mode readonly`（必須）
 - **セッション**: 毎回新規起動（`--continue` / `--resume` は付けない）
 - **プロンプトに含めるもの**:
-  1. `task-docs` の規約ファイルパス（プロジェクト内の `.claude/skills/task-docs/references/rules.md` / `.agents/skills/task-docs/references/rules.md`、または `~/skills/task-docs/references/rules.md`）と、特に見るべき節（[docs-roles]・[docs-secrets]・[docs-ac]・[docs-impl-review-points]）
-  2. `design.md` とレビュー対象文書（`acceptance.md` または `impl.md`）のパス
+  1. `task-docs` の規約ファイルパス（プロジェクト内の `.claude/skills/task-docs/references/rules.md` / `.agents/skills/task-docs/references/rules.md`、または `~/skills/task-docs/references/rules.md`）と、特に見るべき節（[docs-roles]・[docs-secrets]・[docs-spec-html]・[docs-spec-html-review-points]・[docs-ac]・[docs-impl-review-points]）
+  2. `design.md` とレビュー対象文書（`impl.md`・`spec-design.html`・`acceptance.md`）のパス
   3. 運用ルートで `acceptance.md` が無い場合はその旨、ADR 運用の有無（採用時は `docs/adr/active/README.md` のパス）
   4. 出力形式（区分: `仕様乖離 / 記述漏れ / 記述過剰 / 未決先取り / 履歴不整合 / 網羅漏れ / 秘匿値露出`、確度: `高 / 中 / 低`、指摘なしなら明示）
   5. 制約（ファイル編集・git 書き込み禁止、dotenv 非閲覧、再帰呼び出し禁止）
@@ -33,7 +33,7 @@ bash <skill-dir>/scripts/peer.sh \
 - **セッション**: 毎回新規起動（`--continue` / `--resume` は付けない）
 - **プロンプトに含めるもの**:
   1. `code-review` の規約ファイルパス（`code-review/references/rules.md`）と、参照すべき節（[review-points]・[review-secrets]・[review-exclusions]・[review-output]）
-  2. `design.md` / `acceptance.md`（あれば。運用ルートでは無い旨を明記）/ `impl.md` のパス
+  2. `design.md` / `spec-design.html`（あれば）/ `acceptance.md`（あれば。運用ルートでは無い旨を明記）/ `impl.md` のパス
   3. ベースのコミット（例: `git diff <base>..HEAD` で見る対象）と変更ファイル一覧
   4. 2 回目以降: 対応を見送った指摘・未決事項に上げた指摘の一覧
   5. 制約（ファイル編集・git 書き込み禁止、dotenv 非閲覧、秘匿値の実値を渡さない・出力しない、再帰呼び出し禁止）
@@ -60,7 +60,7 @@ bash <skill-dir>/scripts/peer.sh \
   1. `design.md` と `impl.md` のパスと「まず読むこと」（**`acceptance.md` と受け入れテストのパスは書かない**）
   2. 今回の実装範囲（`impl.md` の実装状況の項目）と、範囲外の変更をしないこと
   3. プロジェクトのコーディング規約スキル（`ts-type-safety` / `neverthrow-coding-rules` / `function-signature-typing` 等）の読み込み指示
-  4. `impl.md`・`design.md`・`docs/adr/`・設定ファイル（`.claude/`・`.agents/`・`CLAUDE.md`・`AGENTS.md`）は編集しないこと、git 書き込みをしないこと
+  4. `impl.md`・`design.md`・`spec-design.html`・`docs/adr/`・設定ファイル（`.claude/`・`.agents/`・`CLAUDE.md`・`AGENTS.md`）は編集しないこと、git 書き込みをしないこと
   5. 環境変数・secret の実値を渡さず、コード・コメント・テスト・mock にも実値を書かない旨（ダミーは `.example` / `localhost`）
 
 ### 起動コマンド例
@@ -85,7 +85,7 @@ bash <skill-dir>/scripts/peer.sh \
 - `peer.sh --hide-acceptance` はプロンプト先頭に受け入れ要件非閲覧の厳守ブロックを自動付与するが、Docker Sandboxes（`sandbox.sh`）のような OS レベルのファイル除外や、Claude Code の `implementer` frontmatter に登録する `acceptance-guard.sh` hook のようなサブエージェント単位の機械的ブロックは効かない場合がある
 - **強い隔離が必要な通常フローのタスク**では、Docker Sandboxes 導入プロジェクトなら `sandbox.sh`（VM 隔離）を優先する
 - `peer.sh --mode edit --hide-acceptance` でクロス実装を行った場合、メインは実行完了後に**必ず**以下を確認する:
-  1. `git status` と `git diff --name-only` で、パスに `acceptance` を含むファイル、`docs/` 配下（`design.md` / `acceptance.md` / `impl.md` / `docs/adr/`）、`.claude/`・`.agents/`・`CLAUDE.md`・`AGENTS.md`・`.mcp.json` が変更されていないこと
+  1. `git status` と `git diff --name-only` で、パスに `acceptance` を含むファイル、`docs/` 配下（`design.md` / `spec-design.html` / `acceptance.md` / `impl.md` / `docs/adr/`）、`.claude/`・`.agents/`・`CLAUDE.md`・`AGENTS.md`・`.mcp.json` が変更されていないこと
   2. 禁止パスに変更があれば取り込まずに差し戻し、テスト・lint・型チェックをメインが実行して検証する
 
 ### 検証未達・レビュー指摘の戻し方
