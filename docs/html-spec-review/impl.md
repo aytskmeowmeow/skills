@@ -1,6 +1,6 @@
 # 実装方針と現在地 (`html-spec-review`)
 
-ルート: 運用ルート（`[dev-route-ops]`）。正本リポジトリ `/Users/konoreiji/skills` の worktree 上で、`design.md`・`impl.md`・`spec-design.html`（ドッグフーディング）を作成し、スキル・エージェント・スクリプト・ドキュメント計 26 ファイルを更新する。
+ルート: 運用ルート（`[dev-route-ops]`）。正本リポジトリ `/Users/konoreiji/skills` の worktree 上で、`design.md`・`impl.md`・`spec-design.html`（ドッグフーディング）を作成し、スキル・フック・エージェント・スクリプト・ドキュメント計 28 ファイルを更新する。
 
 ## 実装状況
 
@@ -8,15 +8,15 @@
 |---|---|---|
 | `naniyaru` 仮 worktree/ブランチ削除 | 完了 | `../naniyaru-html-spec-review` と `chore/html-spec-review` を削除済み |
 | `~/skills` worktree 作成 | 完了 | `/Users/konoreiji/skills-html-spec-review`（ブランチ `chore/html-spec-review`、基点 `main` / `46e46bd`） |
-| タスク文書（`design.md` / `impl.md` / `spec-design.html`） | 完了 | 事前・第 1 回 `doc-reviewer` 指摘を反映し、初回コミット `f3dca32` 済み |
+| タスク文書（`design.md` / `impl.md` / `spec-design.html`） | 完了 | `D9`（ガードレール 6 節化・非公開化・7 セクション化）まで反映済み |
 | `doc-reviewer` レビュー & 初回コミット | 完了 | コミット `f3dca32`（`design.md` / `impl.md` / `spec-design.html`） |
-| `dev-workflow` スキル更新（11 ファイル） | 完了 | 編集済み（`code-reviewer` 指摘 #2・#8 も反映済み） |
-| `task-docs` スキル更新（2 ファイル） | 完了 | 編集済み（`code-reviewer` 指摘 #4・承認状態同期ルールも反映済み） |
-| `code-review` / `commit-workflow` 更新（3 ファイル） | 完了 | 編集済み |
-| `agents/`・`scripts/sandbox.sh` 更新（4 ファイル） | 完了 | 編集済み |
-| `agent-collab`・`README*`・`USAGE*` 更新（6 ファイル） | 完了 | 編集済み |
-| 検証（`scripts/lint.sh`・grep・HTML 検査）・`code-reviewer` レビュー | 完了 | `lint.sh` 全 5 チェック通過、第 1 回 `code-reviewer` 指摘 8 件＋仕様疑問 1 件すべて対応済み |
-| コミット & 最終報告 | 進行中 | 意味単位ごとに分割コミット実施予定 |
+| `dev-workflow` スキル更新（11 ファイル） | 完了 | `D9` 分まで反映済み（コミット `3f11798` + 追加修正） |
+| `task-docs` スキル更新（2 ファイル） | 完了 | `D9` 分まで反映済み（コミット `3f11798` + 追加修正） |
+| `code-review` / `commit-workflow` 更新（3 ファイル） | 完了 | `D9` 分まで反映済み（コミット `70f34b8` + 追加修正） |
+| `agents/`・`scripts/sandbox.sh`・`hooks/acceptance-guard.sh` 更新（5 ファイル） | 完了 | 接尾辞一致 `*spec-design.html` 統一・非閲覧/拒否理由文整理まで反映済み |
+| `agent-collab`・`README*`・`USAGE*` 更新（7 ファイル） | 完了 | `peer.sh` `--hide-acceptance` を含む全 7 ファイル更新済み |
+| 検証・`code-reviewer` レビュー | 完了 | `lint.sh` 全 5 チェック、`acceptance-guard.sh` スモークテスト、`peer.sh --dry-run`、第 1 回/第 2 回 `code-reviewer` 指摘全件対応済み |
+| 追加コミット & 最終報告 | 進行中 | 意味単位ごとに分割コミット実施予定 |
 
 ## 構成
 
@@ -28,7 +28,7 @@
 | `docs/html-spec-review/impl.md` | 本タスクの設計・実装状況・検証/レビュー記録（正） |
 | `docs/html-spec-review/spec-design.html` | ユーザー確認・承認用 HTML（本タスク自身の統合ビュー兼フォーマット見本） |
 
-### 変更対象（計 26 ファイル）
+### 変更対象（計 28 ファイル）
 
 | 区分 | ファイル | 主な変更内容 |
 |---|---|---|
@@ -51,15 +51,17 @@
 | `agents/` (3) | `agents/doc-reviewer.md` | description・`最初に読むもの`・`観点` に `spec-design.html` と `[docs-spec-html-review-points]` を追記 |
 | | `agents/code-reviewer.md` | `最初に読むもの` 2 に `spec-design.html`(あれば)を追記 |
 | | `agents/implementer.md` | `やらないこと` に `design.md`・`spec-design.html` も書き換えない旨を明記 |
-| `scripts/` (1) | `scripts/sandbox.sh` | `is_forbidden_path()` の `docs/*)` ケースに `spec-design.html` を追加 |
-| `agent-collab` (2) | `agent-collab/references/dev-workflow-collab.md` | 1（クロスドキュメントレビュー）の対象文書・見るべき節（`[docs-spec-html]`・`[docs-spec-html-review-points]`）に `spec-design.html` を追加、2（クロスコードレビュー）に `spec-design.html`(あれば)を追加、3（クロス実装）の改変禁止リスト（L65）と実行完了後確認（L88）の双方に `spec-design.html` を追加 |
+| `scripts/` (1) | `scripts/sandbox.sh` | `is_forbidden_path()` と `cmd_prepare()` の `git archive` 除外（およびコメント）に `spec-design.html` を追加 |
+| `hooks/` (1) | `hooks/acceptance-guard.sh` | `mentions_acceptance()`・`subtree_has_acceptance()`・コメント・`deny()` に `spec-design.html` を追加（`design.md` / `impl.md` の読取は許可のまま） |
+| `agent-collab` (3) | `agent-collab/references/dev-workflow-collab.md` | 1（クロスドキュメントレビュー）の対象文書・見るべき節（`[docs-spec-html]`・`[docs-spec-html-review-points]`）に `spec-design.html` を追加、2（クロスコードレビュー）に `spec-design.html`(あれば)を追加、3（クロス実装）のプロンプト 1（非閲覧）・戻し方・改変禁止リスト（L65）・実行完了後確認（L88）に `spec-design.html` を追加 |
+| | `agent-collab/scripts/peer.sh` | `--hide-acceptance` の制約ヘッダーとヘルプ文に `spec-design.html` を追加 |
 | | `agent-collab/references/handoff.md` | 引き継ぎ元・再開時の文書列挙（L38 等）に `spec-design.html` を追加し、到達段階例（L18: `0. 開始` / `1. 方針(設計)` / `2. 仕様・設計レビュー(HTML)` / `5. 実装` / `6. 検証` / `7. レビュー`、L30: `段階 6 検証待ち`）を新番号へ更新 |
-| `README` / `USAGE` (4) | `README.md` | Available Skills 表の `dev-workflow`・`task-docs` 説明に `spec-design.html` を反映 |
-| | `README.ja.md` | スキル一覧表の `dev-workflow`・`task-docs` 説明に `spec-design.html` を反映 |
-| | `USAGE.md` | Skills/Subagents・Architecture 図・Four Routes 表・Normal-Flow Session（0〜10 + 6a）・`CLAUDE.md` 例を更新 |
-| | `USAGE.ja.md` | スキル/サブエージェント・全体像図・4 ルート表・通常フローの流れ（0〜10 + 6a）・`CLAUDE.md` 例を更新 |
+| `README` / `USAGE` (4) | `README.md` | Available Skills 表の `dev-workflow`・`task-docs` 説明に `spec-design.html`（ガードレール・非公開）を反映 |
+| | `README.ja.md` | スキル一覧表の `dev-workflow`・`task-docs` 説明に `spec-design.html`（ガードレール・非公開）を反映 |
+| | `USAGE.md` | Skills/Subagents・Architecture 図・Four Routes 表・Normal-Flow Session（0〜10 + 6a）・`CLAUDE.md` 例・隔離記述を更新 |
+| | `USAGE.ja.md` | スキル/サブエージェント・全体像図・4 ルート表・通常フローの流れ（0〜10 + 6a）・`CLAUDE.md` 例・隔離記述を更新 |
 
-※ 合計: 11 + 2 + 2 + 1 + 3 + 1 + 2 + 4 = **26 ファイル**（タスク文書 3 ファイルを除く）。
+※ 合計: 11 + 2 + 2 + 1 + 3 + 1 + 1 + 3 + 4 = **28 ファイル**（タスク文書 3 ファイルを除く）。
 
 ## 技術的判断
 
@@ -87,9 +89,11 @@
 3. **旧段階番号・旧承認フロー記述の残留チェック**:
    `git grep -n -E "受け入れ要件の承認|承認待ち|承認済み|5a\.|3\. 方針|1\. 受け入れ|2\. 受け入れ|4\. 実装|5\. 検証|6\. レビュー|7\. コミット|8\. 動作確認|9\. PR|受け入れ要件\(1\)|受け入れテスト\(2\)|動作確認\(8\)|段階 5|4〜6" -- dev-workflow task-docs code-review commit-workflow agents agent-collab USAGE.md USAGE.ja.md`
    で確認する（`承認待ち|承認済み` は新フローでも `design.md` / `spec-design.html` の状態表記として正規使用するため、目視で `acceptance.md` 文脈でないことを確認する）。
-4. **`spec-design.html` の静的チェック**: 外部 CDN 参照（`http://` / `https://` の script / link / `@import`）が 0 件であること、`acceptance.md` の内容や秘匿値実値が混入していないことを確認する。
-5. **単体・受け入れテスト**: 本リポジトリはスキル・hook・スクリプト集でアプリのテスト基盤を持たないため、上記 1〜4 で代替する。
-6. **ADR 確認**: `~/skills` は `docs/adr/` 運用を採用しておらず、開発フロー規約の変更のみのため新規 ADR は不要。
+4. **`spec-design.html` の静的チェック**: 外部 CDN 参照（`http://` / `https://` の script / link / `@import`）が 0 件であること、`acceptance.md` の Given/When/Then 詳細・テストコード実装・秘匿値実値が混入していないことを確認する。
+5. **`hooks/acceptance-guard.sh` スモークテスト**: Claude Code 形式・Antigravity 形式の両方で `spec-design.html` の `Read` / `read_file` / `Grep` / `Bash` が deny され、`design.md` / `impl.md` / `git diff -- src/` が allow されることを確認する。
+6. **`agent-collab/scripts/peer.sh --dry-run`**: `--hide-acceptance` 付きでエラーなく動くことを確認する。
+7. **単体・受け入れテスト**: 本リポジトリはスキル・hook・スクリプト集でアプリのテスト基盤を持たないため、上記 1〜6 で代替する。
+8. **ADR 確認**: `~/skills` は `docs/adr/` 運用を採用しておらず、開発フロー規約の変更のみのため新規 ADR は不要。
 
 ## レビュー指摘と対応
 
@@ -153,3 +157,29 @@
 | 8 | 1. 外部仕様遵守 | `dev-workflow/references/steps/prepare.md` | `0. 開始` に「冒頭に `- 状態: 承認待ち` を置く(書式は task-docs)」を追記 | 対応済み |
 
 - lint 化の候補: なし
+
+### レビュー第 2 回(2027-01-01、コード: `code-reviewer` — ガードレール・隔離強化差分)
+
+仕様への疑問 1 件・指摘 14 件をすべて反映済み:
+
+- **仕様への疑問:** `hooks/acceptance-guard.sh` と `scripts/sandbox.sh` の `spec-design.html` マッチ規則の統一先
+  - **対応:** 安全側の **場所不問・接尾辞一致（`*spec-design.html`）** に 4 箇所とも統一（`v2-spec-design.html` や `docs/` 外の同名ファイルも一貫して除外・ブロック・collect 拒否）
+
+| # | 観点 | 該当箇所 | 対応 | 状態 |
+|---|---|---|---|---|
+| 1 | 3. バグ・エッジケース | `acceptance-guard.sh` / `sandbox.sh` | 4 箇所とも場所不問の接尾辞一致 `*spec-design.html` に統一 | 対応済み |
+| 2 | 2. impl.md との整合 | `spec-design.html` 2 節 callout | `D1`〜`D8` → `D1`〜`D9` に更新 | 対応済み |
+| 3 | 2. impl.md との整合 | `spec-design.html` 4.5 NF2 | `acceptance-guard.sh`・`sandbox.sh`・`peer.sh` 等で閲覧・検索・改変禁止へ更新 | 対応済み |
+| 4 | 2. impl.md との整合 | `spec-design.html` 5.3 表 | `implementer.md`（非閲覧・非改変）と `README*`/`USAGE*` の記述粒度を `impl.md` に同期 | 対応済み |
+| 5 | 2. impl.md との整合 | `spec-design.html` 7 節 4.3 行 | 出典列に `F8`・`NF2`・`D9` を追加 | 対応済み |
+| 6 | 2. impl.md との整合 | `spec-design.html` 6 節 `sandbox.sh`・`peer.sh` 行 | 手段に「コード確認」を明記し、観測観点・限界を実検証と整合 | 対応済み |
+| 7 | 2. impl.md との整合 | `impl.md` 実装状況表 | `D9`・28 ファイル・スモークテスト・第 2 回レビュー実績へ更新 | 対応済み |
+| 8 | 1. 外部仕様遵守 | `design.md` 仕様 6・未決事項 | `hooks/acceptance-guard.sh`・`cmd_prepare()`・`peer.sh`・`implementer.md` 非閲覧および `D9` を反映 | 対応済み |
+| 9 | 1. 外部仕様遵守 | `task-docs/references/rules.md` L47・L105 | `acceptance.md` 編集者列にガードレール観点、隔離括弧書きに `peer.sh` と `agents/implementer.md` を追記 | 対応済み |
+| 10 | 1. 外部仕様遵守 | `dev-workflow/references/steps/implement.md` L24 | Antigravity 起動手順に `spec-design.html` の非閲覧明示を追加 | 対応済み |
+| 11 | 1. 外部仕様遵守 | `agent-collab/references/dev-workflow-collab.md` L83・L93 | `peer.sh` 説明と戻し方本文に `spec-design.html` を追記 | 対応済み |
+| 12 | 5. 保守性・可読性 | `hooks/acceptance-guard.sh` `deny()` 呼び出し | 理由文を `非公開ファイル(受け入れ要件・受け入れテスト・spec-design.html)` に統一 | 対応済み |
+| 13 | 3. バグ・エッジケース | `hooks/acceptance-guard.sh` 限界コメント | パス以外の文字列一致 `spec-design.html` も止める既知トレードオフを明記 | 対応済み |
+| 14 | 5. 保守性・可読性 | `spec-design.html` 図 2 | 上側破線（`implementer → spec-design.html`）付近にも `読取禁止` ラベルを追加 | 対応済み |
+
+- lint 化の候補: なし（参考: `sandbox.sh` の `cmd_prepare()` 除外・`is_forbidden_path()` と `acceptance-guard.sh` のスモークテストは将来 `scripts/lint.sh` へ組み込む余地あり）

@@ -26,10 +26,12 @@
 - **F6. ADR にならない仕様・設計の網羅**: 外から見た契約（UI/操作・CLI/API 入出力・設定）、状態遷移、エッジケース、非機能要件、タスク内決定事項、アーキテクチャ構成、データ/状態設計、処理フロー、技術的判断、既知の制約・影響範囲も 1 ファイル内で完結させる。
 - **F7. ドキュメントレビューによる品質保証**: ユーザーに提示する前に、`doc-reviewer` が `spec-design.html` と `design.md` / `impl.md` の整合・網羅性・図解・隔離・秘匿値をレビューする。`acceptance.md` 作成後も `doc-reviewer` が網羅性を検証する。
 
+- **F8. ガードレール（受け入れテストの確認観点）の記載と隔離**: `spec-design.html` に必須セクション「ガードレール（受け入れテストの確認観点）」を設け、通常ルートでは対象要件・外から見た契約・ADR 候補・重要エッジケースに対する確認観点、確認区分（①/②/③）、ADR 対応、① にできない理由・カバー限界を記載する（運用ルートは受け入れテストなしと代替検証手段を明記）。`design.md` / `impl.md` には受け入れテストの観点を書かず、`spec-design.html` 自体も `implementer` 非公開とする（`acceptance-guard.sh`・`sandbox.sh`・`peer.sh`・`agents/implementer.md` で隔離）。段階 3 で `acceptance.md` を起案する際は `design.md` と `spec-design.html` のガードレール観点の両方を網羅し、確認区分 ① を無断で ②/③ に格下げしないことを `doc-reviewer` が検証する。
+
 ### 非機能要件
 
 - **NF1. スタンドアロン HTML**: 外部 CDN（外部 JS / CSS / フォント）に一切依存せず、ローカルブラウザでそのままオフライン表示できる単一ファイルとする。
-- **NF2. 隔離と秘匿値保護の維持**: `spec-design.html` に `acceptance.md` の内容（個別 AC・テストコード詳細）および環境変数・secret の実値（`[docs-secrets]`）を含めない。`scripts/sandbox.sh` の `is_forbidden_path()` と `dev-workflow/references/steps/implement.md` の規約文面、`agents/implementer.md`、`agent-collab/references/dev-workflow-collab.md` のすべてで `spec-design.html` を改変禁止対象に追加する。
+- **NF2. 隔離と秘匿値保護の維持**: `spec-design.html` に `acceptance.md` の Given/When/Then 詳細・受け入れテストのコード・具体的なアサーション実装、および環境変数・secret の実値（`[docs-secrets]`）を含めない。さらに `spec-design.html` は受け入れテストの確認観点を含むため、`hooks/acceptance-guard.sh`・`scripts/sandbox.sh`（`is_forbidden_path()` と `cmd_prepare()` の除外）・`agent-collab/scripts/peer.sh`（`--hide-acceptance`）・`dev-workflow/references/steps/implement.md`・`agents/implementer.md`・`agent-collab/references/dev-workflow-collab.md` のすべてで `implementer` からの閲覧・検索・改変を禁止する。
 - **NF3. 見出し ID 互換性の維持**: 既存の見出し ID（`[dev-heading-ids]`）は 1 つも削除・改名せず、`CLAUDE.md`・`AGENTS.md`・`agents/*`・`hooks/*`・導入先プロジェクトからの参照を壊さない。
 - **NF4. 正本リポジトリの worktree 作業と `naniyaru` 非干渉**: 他の AI が `naniyaru` で作業中のため、`/Users/konoreiji/skills` の専用 worktree（`/Users/konoreiji/skills-html-spec-review`）内でのみ作業し、`naniyaru` へのコピー反映は行わない。
 
@@ -92,11 +94,14 @@
 3. **ADR 候補・既存 ADR への影響**: 新規 ADR・置き換え/廃止・影響・制約の追記を `D<番号>`・決定・理由・却下案・影響付きで 1 件も漏らさず網羅する。該当なし・ADR 非採用の場合は理由を明記する
 4. **仕様詳細（ADR にならない仕様も含む）**: 外から見た契約（UI/操作・CLI/API 入出力・設定）、状態遷移、エラー・境界条件、非機能要件、タスク内決定事項
 5. **設計（アーキテクチャ・内部設計）**: 構成・変更対象ファイルと責務、データモデル/DB スキーマ、主要処理フロー/シーケンス、技術的判断（選択肢と採用理由）、既知の制約・影響範囲、検証方法
-6. **出典マッピング**: HTML の各項目が `design.md` / `impl.md` のどの節・`D<番号>` に対応するかの対応表
+6. **ガードレール（受け入れテストの確認観点）**:
+   - **通常ルート**: どの仕様・外から見た契約・ADR 候補・重要エッジケースを、確認区分 ①/②/③ のどれで何を外から観測して守るか、① にできない場合の理由・カバー限界を一覧化する
+   - **運用ルート**: 受け入れテストを省く旨と、代わりにどの検証手段（lint・フックテスト・静的チェック等）で何を保証するかを明記する
+7. **出典マッピング**: HTML の各項目・図表が `design.md` / `impl.md` のどの節・`D<番号>` に対応するかの対応表
 
 除外するもの:
 
-- `acceptance.md` の内容（個別 AC・テストコード詳細）
+- `acceptance.md` の Given/When/Then 詳細や、受け入れテストのコード・具体的なアサーション実装（確認観点・区分 ①/②/③・ADR 対応・カバー限界の記載は必須）
 - コードの逐語書き写し
 - 環境変数・secret の実値
 
@@ -121,9 +126,10 @@ HTML 表現・図解規約:
 - **`agents/`**:
   - `doc-reviewer.md`: `spec-design.html` のレビューと `[docs-spec-html-review-points]` を追記。
   - `code-reviewer.md`: 読むものに `spec-design.html`(あれば)を追記。
-  - `implementer.md`: `design.md`・`spec-design.html` も書き換えない旨を明記。
-- **`scripts/sandbox.sh`**: `is_forbidden_path()` の `docs/*)` ケースに `spec-design.html` を追加し、`dev-workflow/references/steps/implement.md` の記述も揃える。
-- **`agent-collab/`・`README*`・`USAGE*`**: クロスレビュー・クロス実装・引き継ぎの文書列挙・段階番号・禁止パスと、リポジトリ説明・mermaid 図・手順を新フローへ更新する。
+  - `implementer.md`: `design.md`・`spec-design.html` も書き換えない旨、および `spec-design.html` は非閲覧である旨を明記。
+- **`hooks/acceptance-guard.sh`**: `mentions_acceptance()`・`subtree_has_acceptance()`（場所不問の接尾辞一致 `*spec-design.html`）・コメント・`deny()` 理由文を `spec-design.html` 対応へ更新。
+- **`scripts/sandbox.sh`**: `is_forbidden_path()`（接尾辞一致 `*spec-design.html`）と `cmd_prepare()` の `git archive` 除外（`':(exclude,icase)*spec-design.html'`）に `spec-design.html` を追加し、`dev-workflow/references/steps/implement.md` の記述も揃える。
+- **`agent-collab/`・`README*`・`USAGE*`**: `agent-collab/scripts/peer.sh` の `--hide-acceptance` 制約ヘッダー・ヘルプ文への `spec-design.html` 追加、クロスレビュー・クロス実装・引き継ぎの文書列挙・段階番号・非閲覧/禁止パスと、リポジトリ説明・mermaid 図・手順を新フローへ更新する。
 
 ## 決定事項
 
@@ -137,10 +143,11 @@ HTML 表現・図解規約:
 | D6 | 2026-12-29 | 既存の見出し ID を維持し、`[dev-step-spec-html]`・`[docs-spec-html]`・`[docs-spec-html-review-points]` の 3 つだけを追加する | 既存ファイルや導入先プロジェクトからの参照を壊さず、安全に拡張できる |
 | D7 | 2026-12-29 | 本タスクは運用ルート（`[dev-route-ops]`）で進め、新規 ADR は作成しない | 開発フロー規約と補助コンポーネントの変更のみでアプリ仕様ではなく、`~/skills` 自体も `docs/adr/` 運用を採用していないため |
 | D8 | 2026-12-29 | 正本リポジトリ `/Users/konoreiji/skills` の専用 worktree（`/Users/konoreiji/skills-html-spec-review`）で 4 スキル＋`agents/`＋`scripts/sandbox.sh`＋`agent-collab`＋`README`/`USAGE` を更新する。`naniyaru` へのコピー反映は他 AI 作業中のため今は行わず、先に作成した `naniyaru-html-spec-review` worktree は削除する | `naniyaru` の `.claude/skills/{dev-workflow,task-docs,code-review,commit-workflow}` は未追跡コピーであり、`~/skills` と完全一致しているため正本側で一元管理する |
+| D9 | 2027-01-01 | `spec-design.html` に必須セクション「6. ガードレール（受け入れテストの確認観点）」を追加（従来の出典マッピングは 7 に繰り下げ、計 7 セクション）。`acceptance.md` の Given/When/Then 詳細やテストコードは書かず、確認観点・確認区分 ①/②/③・ADR 対応・カバー限界（運用ルートは代替検証手段）を載せる。これに伴い `spec-design.html` 自体も `implementer` 非公開とし、`hooks/acceptance-guard.sh`・`scripts/sandbox.sh`・`agent-collab/scripts/peer.sh` 等で隔離する | ユーザーが承認前にガードレールが機能するかを確認でき、かつ `design.md` / `impl.md` に受け入れテスト観点を混ぜず `implementer` からの隔離も維持できるため |
 
 ## 未決事項
 
-なし（D1〜D4 および D8 はチャットで合意済み、D5〜D7 はユーザー要件および既存規約から確定）。
+なし（D1〜D4・D8・D9 はチャットで合意/指示済み、D5〜D7 はユーザー要件および既存規約から確定）。
 
 ## 前提
 

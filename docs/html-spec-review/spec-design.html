@@ -170,6 +170,7 @@
     section.card.adr-section { border-left: 4px solid var(--adr); }
     section.card.spec-section { border-left: 4px solid var(--accent); }
     section.card.design-section { border-left: 4px solid var(--design); }
+    section.card.guard-section { border-left: 4px solid var(--warn); }
     section.card.open-section { border-left: 4px solid var(--ok); }
 
     h2 {
@@ -295,7 +296,8 @@
         <li><a href="#adr">3. ADR 候補・既存 ADR 影響</a></li>
         <li><a href="#spec">4. 仕様詳細（ADR 外含む）</a></li>
         <li><a href="#design">5. 設計・構成・図解</a></li>
-        <li><a href="#mapping">6. 出典マッピング</a></li>
+        <li><a href="#guardrails">6. ガードレール（確認観点）</a></li>
+        <li><a href="#mapping">7. 出典マッピング</a></li>
       </ol>
       <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted);">
         正文書:<br>
@@ -314,7 +316,7 @@
         </div>
         <h1>仕様・設計レビュー HTML フローの導入 (<code>html-spec-review</code>)</h1>
         <p class="lead">
-          ユーザーが実装前に把握したい「仕様と設計」を単一のスタンドアロン HTML（<code>spec-design.html</code>）に統合・図解し、承認ゲートを 1 箇所に集約する開発フロー改修。正本リポジトリ <code>/Users/konoreiji/skills</code> の worktree で全 26 ファイルを更新します。
+          ユーザーが実装前に把握したい「仕様・設計・ガードレール（受け入れテストの確認観点）」を単一のスタンドアロン HTML（<code>spec-design.html</code>）に統合・図解し、承認ゲートを 1 箇所に集約する開発フロー改修。正本リポジトリ <code>/Users/konoreiji/skills</code> の worktree で全 28 ファイルを更新します（本ファイル自体は <code>implementer</code> 非公開）。
         </p>
         <div class="meta-grid">
           <div class="meta-item">
@@ -323,7 +325,7 @@
           </div>
           <div class="meta-item">
             <span class="label">変更対象ファイル数</span>
-            <span class="val">計 26 ファイル + タスク文書 3 ファイル</span>
+            <span class="val">計 28 ファイル + タスク文書 3 ファイル</span>
           </div>
           <div class="meta-item">
             <span class="label">前提 ADR / 申し送り Issue</span>
@@ -331,7 +333,7 @@
           </div>
           <div class="meta-item">
             <span class="label">承認状態の根拠</span>
-            <span class="val"><code>D1</code>〜<code>D4</code>・<code>D8</code> はチャット合意済み、<code>D5</code>〜<code>D7</code> はユーザー要件・既存規約から確定</span>
+            <span class="val"><code>D1</code>〜<code>D4</code>・<code>D8</code>・<code>D9</code> はユーザー指示/合意済み、<code>D5</code>〜<code>D7</code> は既存規約から確定</span>
           </div>
         </div>
       </header>
@@ -339,7 +341,7 @@
       <section class="card open-section" id="open">
         <h2>2. 未決事項・決定事項 <span class="badge badge-ok">未決 0 件</span></h2>
         <div class="callout ok">
-          <strong>未決事項はありません。</strong> 以下の決定事項（<code>D1</code>〜<code>D8</code>）に基づき実装します。
+          <strong>未決事項はありません。</strong> 以下の決定事項（<code>D1</code>〜<code>D9</code>）に基づき実装します。
         </div>
         <table>
           <thead>
@@ -398,6 +400,12 @@
               <td>2026-12-29</td>
               <td>正本 <code>~/skills</code> の専用 worktree で更新する。<code>naniyaru</code> へのコピー反映は他 AI 作業中のため今は行わず、仮 worktree <code>naniyaru-html-spec-review</code> は削除</td>
               <td><code>naniyaru</code> 側の 4 スキルは未追跡コピーで <code>~/skills</code> と完全一致しているため正本側で一元管理</td>
+            </tr>
+            <tr>
+              <td><code>D9</code></td>
+              <td>2027-01-01</td>
+              <td>必須セクション「6. ガードレール（受け入れテストの確認観点）」を追加し（出典マッピングは 7 へ、計 7 セクション）、<code>spec-design.html</code> 自体も <code>implementer</code> 非公開とする（<code>acceptance-guard.sh</code>・<code>sandbox.sh</code>・<code>peer.sh</code> 等で隔離）</td>
+              <td>承認前にガードレールの機能妥当性を確認でき、かつ <code>design.md</code> / <code>impl.md</code> に受け入れ観点を混ぜず隔離も維持できるため</td>
             </tr>
           </tbody>
         </table>
@@ -598,7 +606,7 @@
           <li><strong>PR 本文リンク</strong>: <code>design.md</code> / <code>spec-design.html</code>（あれば）/ <code>acceptance.md</code>（あれば）/ <code>impl.md</code> へのリンクを含める。</li>
           <li><strong><code>code-review</code></strong>: 読むものに <code>spec-design.html</code>（あれば）を追加し、差分に含まれる場合は <code>design.md</code> / <code>impl.md</code> との重大な乖離・<code>acceptance.md</code> 混入・秘匿値露出がないかを確認。</li>
           <li><strong><code>commit-workflow</code></strong>: 通常ルートは <code>[dev-step-spec-html]</code>・<code>[dev-step-ac-test]</code>・<code>[dev-step-commit]</code>、運用ルートは <code>[dev-step-plan]</code>（HTML 作成時は <code>[dev-step-spec-html]</code>）・<code>[dev-step-commit]</code>、軽量ルートと運用ルートの小さな修正はコミットの段階。</li>
-          <li><strong>隔離強化</strong>: <code>scripts/sandbox.sh</code> の <code>is_forbidden_path()</code>、<code>dev-workflow/references/steps/implement.md</code>、<code>agents/implementer.md</code>、<code>agent-collab/references/dev-workflow-collab.md</code> で <code>spec-design.html</code> を改変禁止対象に追加。</li>
+          <li><strong>隔離強化</strong>: <code>hooks/acceptance-guard.sh</code>・<code>scripts/sandbox.sh</code>（<code>is_forbidden_path()</code> と <code>cmd_prepare()</code> 除外）・<code>agent-collab/scripts/peer.sh</code>（<code>--hide-acceptance</code>）・<code>dev-workflow/references/steps/implement.md</code>・<code>agents/implementer.md</code>・<code>agent-collab/references/dev-workflow-collab.md</code> で <code>spec-design.html</code> の閲覧・検索・改変を禁止。</li>
         </ul>
 
         <h3>4.4 <code>spec-design.html</code> の必須セクション・表現規約・除外事項（F5・F6・NF1・NF2）</h3>
@@ -611,7 +619,8 @@
               <li><strong>3. ADR 候補・既存 ADR 影響</strong>（新規 / 置換・廃止 / 影響追記を <code>D&lt;番号&gt;</code> 付きで 100% 網羅）</li>
               <li><strong>4. 仕様詳細</strong>（ADR 外の契約・UI/CLI/API・状態遷移・境界条件・非機能要件・タスク内決定）</li>
               <li><strong>5. 設計</strong>（構成・責務、データ/DB、処理フロー図、技術的判断、既知の制約・影響範囲、検証方法）</li>
-              <li><strong>6. 出典マッピング</strong>（HTML の各項目と <code>design.md</code> / <code>impl.md</code> の節・<code>D&lt;番号&gt;</code> の対応表）</li>
+              <li><strong>6. ガードレール（受け入れテストの確認観点）</strong>（通常: 対象・確認区分 ①/②/③・ADR 対応・カバー限界 / 運用: 代替検証手段）</li>
+              <li><strong>7. 出典マッピング</strong>（HTML の各項目・図表と <code>design.md</code> / <code>impl.md</code> の節・<code>D&lt;番号&gt;</code> の対応表）</li>
             </ul>
           </div>
           <div class="mini-card">
@@ -620,7 +629,7 @@
               <li>外部 CDN（外部 JS / CSS / フォント）は<strong>禁止</strong>（スタンドアロン単一 HTML）</li>
               <li>インライン SVG 等でフロー図・シーケンス図・状態遷移図・構成図を積極利用</li>
               <li>目次ナビ、種別バッジ・カード色分け、詳細補足の <code>&lt;details&gt;</code> 折りたたみ</li>
-              <li><code>acceptance.md</code> の内容（個別 AC・テストコード詳細）は<strong>除外</strong></li>
+              <li><code>acceptance.md</code> の Given/When/Then 詳細・テストコード・アサーション実装は<strong>除外</strong></li>
               <li>コードの逐語書き写し・環境変数/secret 実値は<strong>除外</strong>（<code>[docs-secrets]</code>）</li>
             </ul>
           </div>
@@ -629,7 +638,7 @@
         <h3>4.5 非機能要件（NF1〜NF4）</h3>
         <ul class="tight">
           <li><strong>NF1 スタンドアロン</strong>: ローカルブラウザでオフライン完結表示できる単一 HTML。</li>
-          <li><strong>NF2 隔離・秘匿値保護</strong>: <code>acceptance.md</code> 混入と秘匿値実値を禁止し、<code>sandbox.sh</code> 等で <code>spec-design.html</code> の改変を機械的に拒否。</li>
+          <li><strong>NF2 隔離・秘匿値保護</strong>: <code>acceptance.md</code> の Given/When/Then 詳細・テストコード混入と秘匿値実値を禁止し、<code>acceptance-guard.sh</code>・<code>sandbox.sh</code>・<code>peer.sh</code> 等で <code>spec-design.html</code> の閲覧・検索・改変を禁止。</li>
           <li><strong>NF3 見出し ID 互換性</strong>: 既存 ID は 1 つも削除・改名しない。</li>
           <li><strong>NF4 <code>naniyaru</code> 非干渉</strong>: 正本 <code>~/skills</code> の専用 worktree 内でのみ作業し、<code>naniyaru</code> へは未反映。</li>
         </ul>
@@ -657,17 +666,18 @@
             <rect x="38" y="97" width="214" height="34" rx="6" fill="#fff" stroke="#99f6e4"/>
             <text x="145" y="119" text-anchor="middle" font-size="12" fill="#134e4a">impl.md（設計・判断・現在地）</text>
 
-            <rect x="335" y="20" width="240" height="86" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
-            <text x="455" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">spec-design.html</text>
-            <text x="455" y="66" text-anchor="middle" font-size="11.5" fill="#1e40af">ユーザー確認・承認用統合ビュー</text>
-            <text x="455" y="84" text-anchor="middle" font-size="10.5" fill="#1e40af">単一 HTML / インライン SVG</text>
+            <rect x="335" y="20" width="240" height="86" rx="10" fill="#fee2e2" stroke="#b91c1c" stroke-width="2" stroke-dasharray="6 4"/>
+            <text x="455" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#991b1b">spec-design.html（非公開）</text>
+            <text x="455" y="61" text-anchor="middle" font-size="10.8" fill="#7f1d1d">仕様・設計・ADR・ガードレール観点</text>
+            <text x="455" y="77" text-anchor="middle" font-size="10.2" fill="#991b1b">単一 HTML / インライン SVG</text>
+            <text x="455" y="94" text-anchor="middle" font-size="9.5" font-weight="700" fill="#b91c1c">implementer 読取禁止（hook/VM）</text>
             <line x1="270" y1="64" x2="333" y2="64" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrD)"/>
             <text x="302" y="45" text-anchor="middle" font-size="9.5" fill="#0f766e">メインが統合</text>
             <text x="302" y="57" text-anchor="middle" font-size="9.5" fill="#0f766e">生成・同期</text>
 
             <rect x="650" y="20" width="245" height="86" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.8"/>
             <text x="772" y="48" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">ユーザー</text>
-            <text x="772" y="69" text-anchor="middle" font-size="11.5" fill="#92400e">1 箇所で仕様・設計・ADR を確認</text>
+            <text x="772" y="69" text-anchor="middle" font-size="11" fill="#92400e">1 箇所で仕様・設計・ガードレール確認</text>
             <text x="772" y="88" text-anchor="middle" font-size="11" font-weight="600" fill="#b45309">承認ゲート（★ここだけ）</text>
             <line x1="575" y1="63" x2="648" y2="63" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrD)"/>
             <text x="612" y="54" text-anchor="middle" font-size="10" fill="#0f766e">提示・承認</text>
@@ -676,17 +686,21 @@
             <text x="455" y="172" text-anchor="middle" font-size="12.5" font-weight="700" fill="#991b1b">隔離領域（implementer 非公開）</text>
             <text x="455" y="196" text-anchor="middle" font-size="11.5" fill="#7f1d1d">acceptance.md</text>
             <text x="455" y="216" text-anchor="middle" font-size="11.5" fill="#7f1d1d">受け入れテスト (*acceptance*)</text>
-            <text x="455" y="236" text-anchor="middle" font-size="10" fill="#991b1b">doc-reviewer が網羅性・観測可能性を検証</text>
+            <text x="455" y="236" text-anchor="middle" font-size="9.5" fill="#991b1b">design.md + HTML 観点から起案・検証</text>
             <path d="M252,78 C295,78 292,168 333,178" fill="none" stroke="#0f766e" stroke-width="1.5" marker-end="url(#arrD)"/>
+            <line x1="455" y1="106" x2="455" y2="146" stroke="#0f766e" stroke-width="1.5" marker-end="url(#arrD)"/>
+            <text x="492" y="131" text-anchor="middle" font-size="9.5" fill="#0f766e">観点引継ぎ</text>
 
             <rect x="20" y="178" width="250" height="72" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
             <text x="145" y="198" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">implementer（実装エージェント）</text>
             <text x="145" y="215" text-anchor="middle" font-size="10.2" fill="#475569">読取: design.md / impl.md / active ADR</text>
-            <text x="145" y="230" text-anchor="middle" font-size="9.2" fill="#475569">改変不可: design.md / impl.md / spec-design.html</text>
-            <text x="145" y="242" text-anchor="middle" font-size="9.2" fill="#475569">docs/adr/・.claude/・acceptance 等</text>
+            <text x="145" y="230" text-anchor="middle" font-size="9.2" fill="#475569">改変・閲覧不可: spec-design.html / acceptance</text>
+            <text x="145" y="242" text-anchor="middle" font-size="9.2" fill="#475569">改変不可: design.md / impl.md / docs/adr/</text>
             <line x1="145" y1="142" x2="145" y2="176" stroke="#0f766e" stroke-width="1.6" marker-end="url(#arrD)"/>
             <text x="163" y="163" font-size="10" fill="#0f766e">読取</text>
-            <line x1="270" y1="214" x2="333" y2="214" stroke="#b91c1c" stroke-width="1.8" stroke-dasharray="3 3" marker-end="url(#arrR)"/>
+            <path d="M270,214 L333,214" fill="none" stroke="#b91c1c" stroke-width="1.8" stroke-dasharray="3 3" marker-end="url(#arrR)"/>
+            <path d="M242,178 L334,92" fill="none" stroke="#b91c1c" stroke-width="1.6" stroke-dasharray="3 3" marker-end="url(#arrR)"/>
+            <text x="278" y="132" text-anchor="middle" font-size="9.8" font-weight="700" fill="#b91c1c">読取禁止</text>
             <text x="302" y="206" text-anchor="middle" font-size="10" font-weight="700" fill="#b91c1c">読取禁止</text>
 
             <rect x="650" y="148" width="245" height="102" rx="10" fill="#f3e8ff" stroke="#6d28d9" stroke-width="1.5"/>
@@ -719,9 +733,9 @@
           </div>
         </div>
 
-        <h3>5.3 変更対象ファイル一覧（計 26 ファイル）</h3>
+        <h3>5.3 変更対象ファイル一覧（計 28 ファイル）</h3>
         <details open>
-          <summary>全 26 ファイルの変更一覧を展開（dev-workflow 11 / task-docs 2 / code-review 2 / commit-workflow 1 / agents 3 / scripts 1 / agent-collab 2 / README・USAGE 4）</summary>
+          <summary>全 28 ファイルの変更一覧を展開（dev-workflow 11 / task-docs 2 / code-review 2 / commit-workflow 1 / agents 3 / scripts 1 / hooks 1 / agent-collab 3 / README・USAGE 4）</summary>
           <table>
             <thead>
               <tr><th>区分</th><th>ファイル</th><th>主な変更内容</th></tr>
@@ -745,14 +759,16 @@
               <tr><td><code>commit-workflow</code> (1)</td><td><code>references/rules.md</code></td><td>コミットタイミングを <code>[dev-step-spec-html]</code> 基準へ更新</td></tr>
               <tr><td rowspan="3"><code>agents/</code> (3)</td><td><code>doc-reviewer.md</code></td><td>description・最初に読むもの・観点に HTML レビュー追記</td></tr>
               <tr><td><code>code-reviewer.md</code></td><td>最初に読むもの 2 に <code>spec-design.html</code>(あれば)追記</td></tr>
-              <tr><td><code>implementer.md</code></td><td><code>design.md</code>・<code>spec-design.html</code> も改変しない旨を明記</td></tr>
-              <tr><td><code>scripts/</code> (1)</td><td><code>sandbox.sh</code></td><td><code>is_forbidden_path()</code> に <code>spec-design.html</code> 追加</td></tr>
-              <tr><td rowspan="2"><code>agent-collab</code> (2)</td><td><code>references/dev-workflow-collab.md</code></td><td>1 節の対象文書・参照節（<code>[docs-spec-html]</code>・<code>[docs-spec-html-review-points]</code>）、2 節に HTML、3 節（L65/L88）禁止対象に HTML 追加</td></tr>
+              <tr><td><code>implementer.md</code></td><td><code>design.md</code>・<code>spec-design.html</code> 非改変および <code>spec-design.html</code> 非閲覧を明記</td></tr>
+              <tr><td><code>scripts/</code> (1)</td><td><code>sandbox.sh</code></td><td><code>is_forbidden_path()</code> と <code>cmd_prepare()</code> 除外に接尾辞一致 <code>*spec-design.html</code> 追加</td></tr>
+              <tr><td><code>hooks/</code> (1)</td><td><code>acceptance-guard.sh</code></td><td><code>*spec-design.html</code> の閲覧・検索・コマンド参照をブロック対象に追加（<code>design.md</code> / <code>impl.md</code> は許可）</td></tr>
+              <tr><td rowspan="3"><code>agent-collab</code> (3)</td><td><code>references/dev-workflow-collab.md</code></td><td>1 節の対象文書・参照節（<code>[docs-spec-html]</code>・<code>[docs-spec-html-review-points]</code>）、2 節に HTML、3 節（非閲覧・戻し方・L65/L88）に HTML 追加</td></tr>
+              <tr><td><code>scripts/peer.sh</code></td><td><code>--hide-acceptance</code> の制約ヘッダー・ヘルプ文に <code>spec-design.html</code> 追加</td></tr>
               <tr><td><code>references/handoff.md</code></td><td>文書列挙に HTML 追加、到達段階例を新番号（1・2・5・6・7）へ更新</td></tr>
-              <tr><td rowspan="4"><code>README</code> / <code>USAGE</code> (4)</td><td><code>README.md</code></td><td>Available Skills の <code>dev-workflow</code>・<code>task-docs</code> 説明更新</td></tr>
-              <tr><td><code>README.ja.md</code></td><td>スキル一覧表の <code>dev-workflow</code>・<code>task-docs</code> 説明更新</td></tr>
-              <tr><td><code>USAGE.md</code></td><td>図・表・通常フロー（0〜10）・<code>CLAUDE.md</code> 例更新</td></tr>
-              <tr><td><code>USAGE.ja.md</code></td><td>図・表・通常フロー（0〜10）・<code>CLAUDE.md</code> 例更新</td></tr>
+              <tr><td rowspan="4"><code>README</code> / <code>USAGE</code> (4)</td><td><code>README.md</code></td><td>Available Skills の <code>dev-workflow</code>・<code>task-docs</code> 説明にガードレール・非公開を反映</td></tr>
+              <tr><td><code>README.ja.md</code></td><td>スキル一覧表の <code>dev-workflow</code>・<code>task-docs</code> 説明にガードレール・非公開を反映</td></tr>
+              <tr><td><code>USAGE.md</code></td><td>図・表・通常フロー（0〜10）・<code>CLAUDE.md</code> 例・隔離記述を更新</td></tr>
+              <tr><td><code>USAGE.ja.md</code></td><td>図・表・通常フロー（0〜10）・<code>CLAUDE.md</code> 例・隔離記述を更新</td></tr>
             </tbody>
           </table>
         </details>
@@ -769,38 +785,91 @@
             </ul>
           </div>
           <div class="mini-card">
-            <h4>検証方法（6 項目）</h4>
+            <h4>検証方法（8 項目）</h4>
             <ul class="tight">
               <li>1. <code>bash scripts/lint.sh</code>（見出し ID・構造/README・shell・python・workflow）</li>
               <li>2. <code>[dev-heading-ids]</code> 準拠の <code>の「</code> 参照置き換え漏れ <code>git grep</code></li>
               <li>3. 旧段階番号・旧承認フロー記述の残留 <code>git grep</code>（目視確認付き）</li>
-              <li>4. <code>spec-design.html</code> 静的検査（外部 CDN 0 件・隔離・秘匿値なし）</li>
-              <li>5. 単体・受け入れテストはテスト基盤不在のため 1〜4 で代替</li>
-              <li>6. ADR 確認: <code>docs/adr/</code> 非採用のため新規 ADR 不要</li>
+              <li>4. <code>spec-design.html</code> 静的検査（外部 CDN 0 件・非混入・秘匿値なし）</li>
+              <li>5. <code>hooks/acceptance-guard.sh</code> スモークテスト（CC/AGY 両形式）</li>
+              <li>6. <code>agent-collab/scripts/peer.sh --dry-run</code>（<code>--hide-acceptance</code>）</li>
+              <li>7. 単体・受け入れテストはテスト基盤不在のため 1〜6 で代替</li>
+              <li>8. ADR 確認: <code>docs/adr/</code> 非採用のため新規 ADR 不要</li>
             </ul>
           </div>
         </div>
       </section>
 
+      <section class="card guard-section" id="guardrails">
+        <h2>6. ガードレール（受け入れテストの確認観点） <span class="badge badge-warn">必須セクション</span></h2>
+        <div class="callout" style="background: var(--warn-soft); border-color: #fde68a;">
+          <strong>本タスクは運用ルート（<code>[dev-route-ops]</code>）のため、受け入れテスト（<code>acceptance.md</code>）は作成しません。</strong><br>
+          代わりに以下の検証手段で、本タスクの仕様・設計・隔離ガードレールが正しく機能することを保証します。
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>守る対象（要件・D）</th>
+              <th>確認区分 / 手段</th>
+              <th>外から観測して守る観点</th>
+              <th>カバー限界</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>見出し ID 整合・構造（F1 / NF3 / D6）</td>
+              <td><span class="badge badge-ok">自動</span> <code>bash scripts/lint.sh</code></td>
+              <td><code>heading-id-check</code>・スキル構造・README・<code>bash -n</code>・<code>shellcheck</code>・<code>ruff</code>・<code>actionlint</code> がすべて exit 0</td>
+              <td>文書本文の自然言語の意味矛盾は静的検査では拾えない（<code>doc-reviewer</code> / <code>code-reviewer</code> で補完）</td>
+            </tr>
+            <tr>
+              <td><code>spec-design.html</code> 隔離（F8 / NF2 / D9）</td>
+              <td><span class="badge badge-ok">自動</span> <code>hooks/acceptance-guard.sh</code> スモークテスト</td>
+              <td>CC / AGY 両形式で <code>spec-design.html</code> の Read / read_file / Grep / Bash が deny、<code>design.md</code> / <code>impl.md</code> / <code>git diff -- src/</code> が allow</td>
+              <td>変数展開や間接スクリプト経由の読取は hook だけでは防げない（<code>sandbox.sh</code> VM 除外と二重化）</td>
+            </tr>
+            <tr>
+              <td><code>sandbox.sh</code>・<code>peer.sh</code>（NF2 / D9）</td>
+              <td><span class="badge badge-ok">自動</span> <code>shellcheck</code> + <code>peer.sh --dry-run</code> + コード確認</td>
+              <td><code>shellcheck</code> 通過・<code>--hide-acceptance</code> 制約ヘッダー出力確認、<code>git archive</code> 除外と <code>is_forbidden_path()</code> の接尾辞一致 <code>*spec-design.html</code> を目視確認</td>
+              <td>実 Docker Sandbox VM 起動（<code>sbx</code>）および <code>sandbox.sh</code> の自動単体テストはこの環境では未実行</td>
+            </tr>
+            <tr>
+              <td>スタンドアロン・非混入（NF1 / NF2）</td>
+              <td><span class="badge badge-ok">自動</span> grep 静的検査</td>
+              <td><code>spec-design.html</code> 内の外部 CDN / <code>http(s)://</code> / <code>@import</code> が 0 件、旧段階番号残留 0 件</td>
+              <td>実ブラウザ描画の視覚的崩れは目視確認が必要</td>
+            </tr>
+          </tbody>
+        </table>
+        <details>
+          <summary>通常ルート（<code>[dev-route-normal]</code>）でのこの節の記載イメージ</summary>
+          <p style="margin: 6px 0 0; font-size: 13px;">
+            通常ルートでは、どの機能要件・外から見た契約・ADR 候補・重要エッジケースを、確認区分 <strong>① 自動テスト / ② ローカル確認 / ③ ユーザー手動確認</strong> のどれで何を外から観測して守るか（および ① にできない理由・カバー限界）を表で列挙します。<code>acceptance.md</code> の Given/When/Then 詳細やテストコード実装は書きません。
+          </p>
+        </details>
+      </section>
+
       <section class="card" id="mapping">
-        <h2>6. 出典マッピング</h2>
+        <h2>7. 出典マッピング</h2>
         <table>
           <thead>
             <tr><th>HTML 項目 / 図表</th><th>出典（正文書・節・ID）</th></tr>
           </thead>
           <tbody>
             <tr><td>1. サマリー・承認状態</td><td><code>design.md</code> 冒頭状態・冒頭注記・目的・前提 / <code>impl.md</code> 冒頭・実装状況</td></tr>
-            <tr><td>2. 未決事項・決定事項（<code>D1</code>〜<code>D8</code>）</td><td><code>design.md</code>「未決事項」「決定事項」D1〜D8</td></tr>
-            <tr><td>3. ADR 候補・既存 ADR 影響</td><td><code>design.md</code> F5・D7・前提 / <code>impl.md</code> 検証方法 6</td></tr>
+            <tr><td>2. 未決事項・決定事項（<code>D1</code>〜<code>D9</code>）</td><td><code>design.md</code>「未決事項」「決定事項」D1〜D9</td></tr>
+            <tr><td>3. ADR 候補・既存 ADR 影響</td><td><code>design.md</code> F5・D7・前提 / <code>impl.md</code> 検証方法 8</td></tr>
             <tr><td>4.1 図 1（フロー比較）・上限 3 回</td><td><code>design.md</code>「仕様」1〜2・F1・F4 / 既存 <code>dev-workflow/references/common.md</code> <code>[dev-loop-limit]</code></td></tr>
             <tr><td>4.2 ルート別適用表・F3/F7</td><td><code>design.md</code> F1・F3・F4・F7・「仕様」1〜3</td></tr>
-            <tr><td>4.3 承認状態・同期・関連コンポーネント規約</td><td><code>design.md</code>「仕様」3・6・D1・D2・D8</td></tr>
-            <tr><td>4.4 HTML 必須セクション・表現・除外</td><td><code>design.md</code> F5・F6・NF1・NF2・「仕様」4・D5</td></tr>
-            <tr><td>4.5 非機能要件（<code>NF1</code>〜<code>NF4</code>）</td><td><code>design.md</code>「要件 > 非機能要件」NF1〜NF4・D6・D8</td></tr>
-            <tr><td>5.1 図 2（責務と隔離構成）</td><td><code>design.md</code> F2・NF2・「仕様」6 / <code>impl.md</code> 構成・<code>scripts/sandbox.sh</code></td></tr>
+            <tr><td>4.3 承認状態・同期・関連コンポーネント規約</td><td><code>design.md</code>「仕様」3・6・F8・NF2・D1・D2・D8・D9</td></tr>
+            <tr><td>4.4 HTML 必須セクション・表現・除外</td><td><code>design.md</code> F5・F6・F8・NF1・NF2・「仕様」4・D5・D9</td></tr>
+            <tr><td>4.5 非機能要件（<code>NF1</code>〜<code>NF4</code>）</td><td><code>design.md</code>「要件 > 非機能要件」NF1〜NF4・D6・D8・D9</td></tr>
+            <tr><td>5.1 図 2（責務と隔離構成）</td><td><code>design.md</code> F2・F8・NF2・「仕様」6 / <code>impl.md</code> 構成・<code>hooks/acceptance-guard.sh</code>・<code>scripts/sandbox.sh</code></td></tr>
             <tr><td>5.2 新規 3 文書・見出し ID 設計</td><td><code>design.md</code>「仕様」5・D6 / <code>impl.md</code>「構成 > 新規作成」「技術的判断」1</td></tr>
-            <tr><td>5.3 変更対象 26 ファイル一覧</td><td><code>impl.md</code>「構成 > 変更対象」</td></tr>
-            <tr><td>5.4 技術的判断・検証方法</td><td><code>impl.md</code>「技術的判断」1〜4・「検証方法」1〜6</td></tr>
+            <tr><td>5.3 変更対象 28 ファイル一覧</td><td><code>impl.md</code>「構成 > 変更対象」</td></tr>
+            <tr><td>5.4 技術的判断・検証方法</td><td><code>impl.md</code>「技術的判断」1〜4・「検証方法」1〜8</td></tr>
+            <tr><td>6. ガードレール（確認観点）</td><td><code>design.md</code> F8・NF1〜NF3・D7・D9 / <code>impl.md</code>「検証方法」1〜6</td></tr>
           </tbody>
         </table>
       </section>
