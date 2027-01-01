@@ -120,7 +120,7 @@ is_forbidden_path() {
   [ "$lower" = ".mcp.json" ] && return 0
   case "$lower" in
     docs/adr/*) return 0 ;;
-    docs/*) case "$name" in design.md | acceptance.md | impl.md) return 0 ;; esac ;;
+    docs/*) case "$name" in design.md | acceptance.md | impl.md | spec-design.html) return 0 ;; esac ;;
   esac
   return 1
 }

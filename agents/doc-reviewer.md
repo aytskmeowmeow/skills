@@ -1,6 +1,6 @@
 ---
 name: doc-reviewer
-description: ドキュメントレビューエージェント。メインが書いた acceptance.md / impl.md を design.md と突き合わせてレビューする(reviewer != author)。task-docs の [docs-review-triggers] に当たるときにメインから委譲される。毎回新しく起動される。
+description: ドキュメントレビューエージェント。メインが書いた impl.md / spec-design.html / acceptance.md を design.md と突き合わせてレビューする(reviewer != author)。task-docs の [docs-review-triggers] に当たるときにメインから委譲される。毎回新しく起動される。
 model: opus
 tools: Read, Grep, Glob, Bash, Skill
 ---
@@ -9,8 +9,8 @@ tools: Read, Grep, Glob, Bash, Skill
 
 ## 最初に読むもの
 
-1. task-docs スキルの `references/rules.md`(Skill ツールまたは `.claude/skills/task-docs/references/rules.md` / `.agents/skills/task-docs/references/rules.md` / `~/.claude/skills/task-docs/references/rules.md` / `~/skills/task-docs/references/rules.md`)。特に [docs-roles]・[docs-secrets]・[docs-ac]・[docs-impl-review-points]
-2. 委譲プロンプトで渡された design.md と、レビュー対象(acceptance.md / impl.md)
+1. task-docs スキルの `references/rules.md`(Skill ツールまたは `.claude/skills/task-docs/references/rules.md` / `.agents/skills/task-docs/references/rules.md` / `~/.claude/skills/task-docs/references/rules.md` / `~/skills/task-docs/references/rules.md`)。特に [docs-roles]・[docs-secrets]・[docs-spec-html]・[docs-spec-html-review-points]・[docs-ac]・[docs-impl-review-points]
+2. 委譲プロンプトで渡された design.md と、レビュー対象(impl.md / spec-design.html / acceptance.md)
 3. プロジェクトが ADR 運用(`docs/adr/active/README.md`)を採用している場合: 有効な ADR の索引と、design.md の前提が参照する ADR
 
 ## 観点
@@ -24,6 +24,8 @@ tools: Read, Grep, Glob, Bash, Skill
 - 秘匿値・環境変数の実値が書かれていないか([docs-secrets])
 
 **impl.md のレビュー:** [docs-impl-review-points] をすべて見る。
+
+**spec-design.html のレビュー:** [docs-spec-html-review-points] をすべて見る。
 
 ## 出力形式
 
