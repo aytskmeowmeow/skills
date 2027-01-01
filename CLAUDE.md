@@ -12,7 +12,7 @@
 
 すべてのスキルは `SKILL.md` を薄い entry point（通常 20〜35 行、ルーター型はルート判断に必要な最小限）に保ち、ルール本体は `references/` 配下に分離します。トリガー判定時には description しか評価されず本文は invoke 後にロードされるため、本文を SKILL.md に詰めると毎回コンテキストに乗ってコスト・読み飛ばしリスクが増えます。
 
-- **単一本体型**（既定）: ルール本体を `references/rules.md` に置く。`SKILL.md` の構成は frontmatter（`name` / `description` に TRIGGER/SKIP を含む）→ `# {Skill Name}` → `## 目的` → `## 参照` → `## 実行手順`。
+- **単一本体型**（既定）: ルール本体を `references/rules.md` に置く。`SKILL.md` の構成は frontmatter（`name` は 1 件のみでディレクトリ名と一致、`description` は `TRIGGER`/`SKIP` を含む）→ `# {Skill Name}` → `## 目的` → `## 参照` → `## 実行手順`。
 - **ルーター / playbook 分割型**（例: `dev-workflow`）: 複数のルートや段階を持つ大きなワークフローでは、`SKILL.md` をルーター（ルート判断の基準と索引）とし、`references/common.md`・`references/routes/`・`references/steps/` のように必要な分だけ読み込める単位に分割する。ファイルをまたぐ見出し参照には見出し ID（[dev-heading-ids]）を付け、編集後に `bash hooks/heading-id-check.sh --check` で整合を確認する。
 
 ### Type 1 — Rules only（規約のみ）
@@ -77,4 +77,4 @@
 - 配布用バイナリ（`.skill` ファイル）の名前はスキルディレクトリ名と一致させる（例: `neverthrow-setup/neverthrow-setup.skill`）。
 - 新しいスキルを追加したら [README.md](./README.md) と [README.ja.md](./README.ja.md) の "Available Skills" 表に 1 行追記する。
 - スキル entry point のファイル名は `SKILL.md`（大文字固定）。ルール本体は `references/` 配下に置く。
-- スキル・`agents/`・`hooks/`・`scripts/`・`.github/workflows/` を変更したら、`bash scripts/lint.sh` で見出し ID の参照整合・スキル構造と README 記載・シェル/Python フック・CI ワークフローの静的検証がすべて通ることを確認する。
+- スキル・`agents/`・`hooks/`・`scripts/`・`.github/workflows/` を変更したら、`bash scripts/lint.sh` で見出し ID の参照整合・スキル構造（`SKILL.md` frontmatter の区切り・`name:` 一意/一致・`description:` 存在含む）と README 記載・シェル/Python フック（`ruff` の `ANN` 型アノテーション検査含む）・CI ワークフロー・隔離ガード（`acceptance-guard.sh` スモークテストと `sandbox.sh` 除外整合）の検証がすべて通ることを確認する。
